@@ -37,9 +37,11 @@ npm run build
 ## C++ MCP Server
 
 ```powershell
+Push-Location src-tool/mcp-cpp
 cmake --preset windows-vs2022
 cmake --build --preset windows-release
-node test.js
+node tests/stdio-smoke.js
+Pop-Location
 ```
 
 C++ Server 提供 `calculator`、`get-current-time`、`prime-count`、`echo-big`、`read-file`、`write-file` 和 `list-dir` 工具。Electron 打包前执行 `npm run native:build`，脚本会把产物暂存到 `.packaging/native` 并交给 electron-builder 放入安装包资源目录。

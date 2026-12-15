@@ -114,7 +114,7 @@ executeTool(name, args)
 - [连接入口](../src/main/infrastructure/mcp/connect.ts)在首次需要时创建 `McpHub`，通过 stdio 启动本地 C++ MCP Server。设置 `MCP_REMOTE_URL` 后，额外注册远程 HTTP 客户端。
 - [McpHub](../src/main/infrastructure/mcp/hub/mcp-hub.ts)通过 `tools/list` 汇总和缓存工具清单，按工具名转发 `tools/call`。[限流器](../src/main/infrastructure/mcp/hub/tool-limiter.ts)默认允许四个调用同时占用并发槽，也支持为指定工具配置速率限制。
 - [客户端](../src/main/infrastructure/mcp/client/mini-mcp-client.ts)负责 JSON-RPC 编解码。[stdio 传输](../src/main/infrastructure/mcp/transport/stdio-transport.ts)负责逐行收发和匹配请求 ID。[HTTP 传输](../src/main/infrastructure/mcp/transport/http-transport.ts)处理 JSON 或含 `data` 的 SSE 响应。当前协议实现覆盖 `tools/list` 与 `tools/call`，接入要求初始化握手或会话管理的第三方服务时需要扩展客户端。
-- [C++ 服务端入口](../src-tool/mcp-cpp/src/mcp_server.cpp)读取标准输入，[协议分发和业务工具](../src-tool/mcp-cpp/src/mcp_core.h)提供计算器、时间、素数统计、大文本传输、读文件、写文件和列出目录。新增工具后，重新编译并重启应用可刷新工具清单。
+- [C++ 服务端入口](../src-tool/mcp-cpp/src/apps/mcp_server.cpp)装配内置工具和 stdio。[传输代码](../src-tool/mcp-cpp/src/transport/stdio_server.cpp)读取标准输入，[协议分发](../src-tool/mcp-cpp/src/protocol/mcp_server.cpp)调用[内置工具](../src-tool/mcp-cpp/src/tools/builtin_tools.cpp)，提供计算器、时间、素数统计、大文本传输、读文件、写文件和列出目录。新增工具后，重新编译并重启应用可刷新工具清单。
 - [TypeScript stdio Server](../src/main/infrastructure/mcp/server/stdio-server.ts)供示例和性能对比使用。C++ 工程也有独立的 Windows 命名管道与共享内存版本，供 IPC 传输对比使用。
 
 ## 5. Skill 的加载、激活和执行
@@ -168,7 +168,7 @@ npm run dev
 
 1. 在 [`send()`](../src/renderer/src/chat/chat-controller.ts) 看输入文本和会话 ID，在 [`ipcMain.handle('chat', ...)`](../src/main/interfaces/ipc/register-ipc-handlers.ts) 验证 IPC 是否收到请求。
 2. 在 [`requestModelTurn()`](../src/main/application/workflows/agent-workflow.ts) 看当前消息和工具清单，对照模型返回的 `content` 与 `toolCalls`。
-3. 用「请调用 `calculator` 计算 6 × 7」验证 MCP 路径。先看 `executeTool()` 里的 `client.callTool()`，再追到 [C++ 的 `handle()`](../src-tool/mcp-cpp/src/mcp_core.h)。页面工具记录和 C++ 终端日志可以相互印证。
+3. 用「请调用 `calculator` 计算 6 × 7」验证 MCP 路径。先看 `executeTool()` 里的 `client.callTool()`，再追到 [C++ 的 `handle()`](../src-tool/mcp-cpp/src/protocol/mcp_server.cpp)。页面工具记录和 C++ 终端日志可以相互印证。
 4. 用贷款或会议纪要示例验证 Skill 路径。在 `activateSkill()` 查看技能名和 `skillTools`，再看下一轮模型是直接答复还是请求专属工具。
 
 如需从目录开始阅读源码，可接着看[工程结构与运行链路](architecture.md)。

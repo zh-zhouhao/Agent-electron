@@ -54,7 +54,7 @@ src/main/infrastructure/mcp/
 1. **初始化**从 `connect.ts` 的 `getMcpHub()` 开始。这里为本地 C++ 服务创建 stdio 客户端，配置 `MCP_REMOTE_URL` 后也注册 HTTP 客户端。
 2. **发现工具**看 `hub/mcp-hub.ts` 的 `listTools()`。它汇总各客户端返回的工具定义，并记录工具名对应的服务。
 3. **执行工具**从 `McpHub.callTool()` 进入 `client/mini-mcp-client.ts`。客户端生成 `tools/call` 请求，然后由 `transport/` 下的实现传送并读取响应。
-4. **查看服务端**时，本地 C++ 的入口在 `src-tool/mcp-cpp/src/mcp_server.cpp`。TypeScript 示例的入口在 `server/stdio-server.ts`，它把每行请求交给 `mini-mcp-server.ts` 分发，实际工具在 `builtin-tools.ts` 中。
+4. **查看服务端**时，本地 C++ 的入口在 `src-tool/mcp-cpp/src/apps/mcp_server.cpp`，接收请求和分发工具的代码分别在 `transport/stdio_server.cpp` 和 `protocol/mcp_server.cpp`。TypeScript 示例从 `server/stdio-server.ts` 进入，将请求交给 `mini-mcp-server.ts` 分发，工具在 `builtin-tools.ts` 中。
 
 贷款 Skill 的 Markdown 和加载器位于同级 `infrastructure/skills/`。Agent 激活 Skill 后，直接在主进程调用它的本地工具。
 

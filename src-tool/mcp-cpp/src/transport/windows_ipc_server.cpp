@@ -1,29 +1,14 @@
-// mcp_server_ipc.cpp —— C++ 手搓 MCP Server（IPC 传输版：命名管道 + 共享内存）
-//
-// 这是「高性能底座」的传输层实现之二。协议层（mcp_core.h 的 handle()）
-// 与 stdio 版一字不差，变的只是「传输层」：从 stdin/stdout 换成
-// 命名管道（信令）+ 共享内存（数据）。
-//
-// 对应关系：
-//   mcp_core.h 的 handle()        <->  与 stdio 版完全同一个函数
-//   本文件的 IPC 主循环            <->  与 stdio 版 stdio 循环「对等」，但更快
-//
-// 主循环逻辑：
-//   1. ReadFile(管道) 等客户端发来 CtrlMsg{cmd=1,size}
-//   2. 从共享内存读出 size 字节的 JSON 请求
-//   3. handle(json) → 得到 JSON 响应
-//   4. 把响应写回共享内存，WriteFile(管道) 发 CtrlMsg{cmd=1,size} 通知客户端
-//
-// 日志（std::cerr）在本程序里直接打到控制台 —— 因为它是独立进程，
-// 不再有「stdout 被协议占用」的限制，但为保持习惯仍走 cerr。
-
-#include "mcp_core.h"
-#include "ipc_transport.h"
+#include "transport/server_transport.h"
+#include "protocol/mcp_server.h"
+#include "transport/windows_ipc_protocol.h"
 
 #include <cstdio>
 #include <cstring>
+#include <string>
 
-int main() {
+namespace mcp {
+
+int runWindowsIpcServer(const Server& server) {
     SetConsoleOutputCP(CP_UTF8);
 
     // ---- 1. 创建共享内存（服务端负责创建）----
@@ -57,7 +42,8 @@ int main() {
     }
     std::printf("[server-ipc] 命名管道已创建：%ls，等待客户端连接...\n", PIPE_NAME);
 
-    if (!ConnectNamedPipe(hPipe, nullptr)) {
+    // CreateNamedPipeW 返回后，客户端可能已连接到管道。
+    if (!ConnectNamedPipe(hPipe, nullptr) && GetLastError() != ERROR_PIPE_CONNECTED) {
         std::printf("[server-ipc] 等待连接失败，错误码：%lu\n", GetLastError());
         CloseHandle(hPipe);
         UnmapViewOfFile(shm);
@@ -66,11 +52,7 @@ int main() {
     }
     std::printf("[server-ipc] 客户端已连接\n");
 
-    // ---- 3. 注册工具（与 stdio 版同一份，协议层复用）----
-    registerAllTools();
-    std::printf("[server-ipc] 已注册工具，进入服务循环...\n");
-
-    // ---- 4. 主循环：收请求 → 处理 → 回响应 ----
+    // 3. 管道通知数据已就绪，共享内存承载请求与响应正文。
     while (true) {
         CtrlMsg m{};
         DWORD readBytes = 0;
@@ -87,22 +69,28 @@ int main() {
             break;
         }
 
-        // 从共享内存读请求 payload（零拷贝：直接读同一块物理内存）
-        std::string req(shm, m.size);
-        // 协议层处理（与 stdio 版完全同一个 handle）
-        std::string resp = handle(req);
+        const std::string request(shm, m.size);
+        const std::string response = server.handle(request);
+        if (response.size() > SHM_SIZE) {
+            std::printf("[server-ipc] 响应超出共享内存容量，结束连接\n");
+            break;
+        }
 
-        // 把响应写回共享内存
-        std::memcpy(shm, resp.data(), resp.size());
-        CtrlMsg out{1, static_cast<DWORD>(resp.size())};
+        // 先写响应正文，再通知客户端可以读取。
+        std::memcpy(shm, response.data(), response.size());
+        CtrlMsg out{1, static_cast<DWORD>(response.size())};
         DWORD written = 0;
-        WriteFile(hPipe, &out, sizeof(out), &written, nullptr);
+        if (!WriteFile(hPipe, &out, sizeof(out), &written, nullptr) || written != sizeof(out)) {
+            break;
+        }
     }
 
-    // ---- 5. 清理 ----
+    // 4. 释放映射和句柄。
     UnmapViewOfFile(shm);
     CloseHandle(hMap);
     CloseHandle(hPipe);
     std::printf("[server-ipc] 服务端退出\n");
     return 0;
 }
+
+} // namespace mcp

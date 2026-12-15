@@ -7,6 +7,7 @@ directories:
 asar: true
 files:
   - out/**/*
+  - '!out/examples/**'
   - resources/**/*
   - config/app.config.default.json
   - package.json
@@ -16,7 +17,7 @@ extraResources:
     to: native
     filter:
       - mcp-server*
-  - from: src/main/infrastructure/skills
+  - from: src/main/infrastructure/skills/builtins
     to: skills
     filter:
       - '*.md'

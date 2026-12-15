@@ -25,7 +25,7 @@ const LOCAL_CONFIG_FILE = 'app.config.local.json'
  */
 function configRoots(): string[] {
   // 1. Electron 正常启动后使用 userData，保证安装版配置可写且按用户隔离。
-  // 2. 独立运行 mcp:cpp、agent:cpp 等联调脚本时 app 尚未 ready，改用项目目录作为回退。
+  // 2. 独立运行 mcp:cpp 等联调脚本时，从项目目录读取配置。
   // 3. 继续按默认配置、打包资源和开发目录的顺序查找，主程序行为保持不变。
   const userDataRoot = electronApp?.isReady() ? electronApp.getPath('userData') : process.cwd()
   const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath

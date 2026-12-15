@@ -58,10 +58,15 @@ body {
   color: var(--ev-c-text-2);
 }
 
-.chat-btn-ghost:hover {
+.chat-btn-ghost:not(:disabled):hover {
   background-color: #2a2a30;
   color: var(--ev-c-text-1);
   border-color: #3178c6;
+}
+
+.chat-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .chat-title {

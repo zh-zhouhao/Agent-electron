@@ -36,7 +36,7 @@ async function callAndMeasure(
 async function main(): Promise<void> {
   console.log('启动两个 MCP Server（都走 stdio）...\n')
   const node = new MiniMcpClient(
-    new StdioTransport(process.execPath, [join(__dirname, '../../out/main/stdio-server.js')])
+    new StdioTransport(process.execPath, [join(__dirname, 'stdio-server.cjs')])
   )
   const cpp = new MiniMcpClient(new StdioTransport(CPP_EXE, []))
 

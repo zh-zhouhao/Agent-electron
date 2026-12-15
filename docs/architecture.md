@@ -41,6 +41,8 @@ electron-app/
 
 ## MCP 代码阅读顺序
 
+本地 C++ 工具从模型决策到 stdio 收发的时序图、代码调用树和断点见 [Agent 调用本地 C++ MCP 工具](agent-to-mcp-cpp.md)。
+
 ```text
 src/main/infrastructure/mcp/
 ├─ connect.ts                  组装客户端，返回主进程共享的 McpHub
@@ -56,7 +58,11 @@ src/main/infrastructure/mcp/
 3. **执行工具**从 `McpHub.callTool()` 进入 `client/mini-mcp-client.ts`。客户端生成 `tools/call` 请求，然后由 `transport/` 下的实现传送并读取响应。
 4. **查看服务端**时，本地 C++ 的入口在 `src-tool/mcp-cpp/src/apps/mcp_server.cpp`，接收请求和分发工具的代码分别在 `transport/stdio_server.cpp` 和 `protocol/mcp_server.cpp`。TypeScript 示例从 `server/stdio-server.ts` 进入，将请求交给 `mini-mcp-server.ts` 分发，工具在 `builtin-tools.ts` 中。
 
-贷款 Skill 的 Markdown 和加载器位于同级 `infrastructure/skills/`。Agent 激活 Skill 后，直接在主进程调用它的本地工具。
+## Skill 代码阅读顺序
+
+1. 从 [内置 Skill](../src/main/infrastructure/skills/builtins) 看会议纪要和贷款计算的 Markdown 定义。贷款工具的 TypeScript 实现也在这里。
+2. 在 [`skill-catalog.ts`](../src/main/infrastructure/skills/skill-catalog.ts) 查看 Markdown 的读取和工具名绑定。Agent 激活 Skill 后，将说明交给模型，并在需要时调用已绑定的本地工具。
+3. 通过桌面应用的「房贷示例」查看 Skill 激活和本地工具的执行结果。[操作步骤](../README.md#内置房贷示例)
 
 ## 分层规则
 

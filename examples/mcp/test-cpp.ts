@@ -6,7 +6,7 @@
 //   1. 协议（JSON-RPC 2.0）是语言无关的——Server 用 JS 写还是 C++ 写，Client 无感知；
 //   2. 传输层解耦——Client 只关心「send(json) → 收 json」，对面是什么进程/语言不重要。
 //
-// 用法：npx esbuild examples/mcp/test-cpp.ts --bundle --platform=node --format=cjs --outfile=out/main/test-cpp.js && node out/main/test-cpp.js
+// 用法：npm run mcp:cpp
 import { MiniMcpClient } from '../../src/main/infrastructure/mcp/client/mini-mcp-client'
 import { StdioTransport } from '../../src/main/infrastructure/mcp/transport/stdio-transport'
 import { appConfig } from '../../src/main/infrastructure/config/app-config'

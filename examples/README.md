@@ -1,10 +1,6 @@
-# 联调示例
+# MCP 联调示例
 
-这里放不参与桌面应用运行的学习和验证入口。
+将 `config/app.config.local.json` 中的 `mcpCppExe` 设为 C++ 服务的可执行文件路径，然后从项目根目录运行。
 
-- `mcp/test-agent.ts` 演示 TypeScript Agent 调用 TypeScript stdio MCP Server。
-- `mcp/test-cpp.ts` 演示同一个 MCP Client 调用 C++ MCP Server。
-- `mcp/test-cpp-agent.ts` 演示 Agent、MCP Client、stdio 和 C++ 工具的完整链路。
-- `mcp/benchmark.ts` 对比 Node 与 C++ MCP Server 的传输和计算性能。
-
-生产代码位于 `src/main`。示例通过 npm scripts 编译后运行，避免测试入口混入主进程业务层。
+- `npm run mcp:cpp` 运行 [test-cpp.ts](mcp/test-cpp.ts)，验证工具发现和调用。
+- `npm run bench` 运行 [benchmark.ts](mcp/benchmark.ts)，对比 TypeScript 与 C++ MCP 服务的素数计算和 stdio 往返耗时。

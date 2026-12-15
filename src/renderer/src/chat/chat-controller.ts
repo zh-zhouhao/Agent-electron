@@ -4,11 +4,13 @@ export function initChat(): void {
   const messagesEl = document.getElementById('chatMessages')
   const inputEl = document.getElementById('chatInput') as HTMLInputElement | null
   const sendBtn = document.getElementById('chatSend')
+  const loanExampleBtn = document.querySelector<HTMLButtonElement>('#chatLoanExample')
   const newBtn = document.getElementById('chatNew')
   const clearBtn = document.getElementById('chatClear')
   const sessionsEl = document.getElementById('chatSessions')
 
-  if (!messagesEl || !inputEl || !sendBtn || !newBtn || !clearBtn || !sessionsEl) return
+  if (!messagesEl || !inputEl || !sendBtn || !loanExampleBtn || !newBtn || !clearBtn || !sessionsEl)
+    return
 
   let currentSessionId = ''
   let isRunning = false
@@ -19,6 +21,7 @@ export function initChat(): void {
     sendBtn.textContent = running ? '停止' : '发送'
     sendBtn.classList.toggle('chat-send-stop', running)
     inputEl.disabled = running
+    loanExampleBtn.disabled = running
   }
 
   const cancel = async (): Promise<void> => {
@@ -189,6 +192,12 @@ export function initChat(): void {
   })
   inputEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !isRunning) void send()
+  })
+
+  // 填入内置 Skill 的示例问题，用户可以编辑后通过正常聊天流程发送。
+  loanExampleBtn.addEventListener('click', () => {
+    inputEl.value = '请用贷款计算技能，算一下本金 200 万、年利率 3.25%、期限 30 年的等额本息月供。'
+    inputEl.focus()
   })
 
   // 新建会话

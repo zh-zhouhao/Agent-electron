@@ -11,7 +11,8 @@
 - Agent 工作流位于 `src/main/application/workflows`
 - 模型适配位于 `src/main/infrastructure/model`
 - 任务状态和取消位于 `src/main/application/tasks`
-- 联调示例位于 `examples/mcp`
+- 内置 Skill 定义和工具位于 `src/main/infrastructure/skills/builtins`
+- MCP 联调和性能测试脚本位于 `examples/mcp/`
 - C++ MCP 工程位于 `src-tool/mcp-cpp`
 
 ## 本地配置
@@ -33,6 +34,10 @@ npm run dev
 npm run check
 npm run build
 ```
+
+## 内置房贷示例
+
+配置 DeepSeek API Key 后，在桌面聊天窗口点击「房贷示例」，再点击「发送」。展开「工具调用过程」，可以查看贷款 Skill 的激活和本地 TypeScript 函数 `calculate-loan-payment` 的执行结果。开发版和安装版使用相同的入口。
 
 ## C++ MCP Server
 

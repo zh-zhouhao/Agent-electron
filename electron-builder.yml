@@ -1,0 +1,60 @@
+appId: com.electron.app
+productName: Electron Learning
+electronVersion: 45.0.0
+directories:
+  buildResources: build
+  output: dist
+asar: true
+files:
+  - out/**/*
+  - resources/**/*
+  - config/app.config.default.json
+  - package.json
+  - '!**/*.map'
+extraResources:
+  - from: .packaging/native
+    to: native
+    filter:
+      - mcp-server*
+  - from: src/main/infrastructure/skills
+    to: skills
+    filter:
+      - '*.md'
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+  executableName: electron-learning
+nsis:
+  artifactName: ${name}-${version}-win-${arch}-setup.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+mac:
+  target:
+    - dmg
+    - zip
+  icon: build/icon.icns
+  category: public.app-category.utilities
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+dmg:
+  artifactName: ${name}-${version}-mac-${arch}.${ext}
+linux:
+  target:
+    - AppImage
+    - deb
+  icon: build/icon.png
+  maintainer: electron-learning contributors
+  category: Utility
+appImage:
+  artifactName: ${name}-${version}-linux-${arch}.${ext}
+deb:
+  artifactName: ${name}-${version}-linux-${arch}.${ext}

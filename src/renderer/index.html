@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Electron</title>
+    <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    />
+  </head>
+
+  <body>
+    <div id="app">
+      <header class="chat-header">
+        <div class="chat-header-left">
+          <h1 class="chat-title">Agent 聊天</h1>
+          <span class="chat-sub">DeepSeek + MCP 工具</span>
+        </div>
+        <div class="chat-header-actions">
+          <button id="chatNew" class="chat-btn chat-btn-ghost" title="新建一个会话">
+            ＋ 新会话
+          </button>
+          <button id="chatClear" class="chat-btn chat-btn-ghost" title="清空当前会话历史">
+            清空
+          </button>
+        </div>
+      </header>
+      <div id="chatSessions" class="chat-sessions"></div>
+      <div id="chatMessages" class="chat-messages"></div>
+      <div class="chat-input-row">
+        <input
+          id="chatInput"
+          class="chat-input"
+          type="text"
+          placeholder="试试：帮我算一下 123 * 456，再告诉我现在几点"
+          autofocus
+        />
+        <button id="chatSend" class="chat-send">发送</button>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

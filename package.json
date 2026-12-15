@@ -1,0 +1,58 @@
+{
+  "name": "electron-learning",
+  "version": "1.0.0",
+  "description": "Electron desktop agent with a C++ MCP server",
+  "private": true,
+  "main": "./out/main/index.js",
+  "author": "electron-learning contributors",
+  "license": "UNLICENSED",
+  "packageManager": "npm@11.12.1",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "lint": "eslint --cache .",
+    "lint:errors": "eslint --cache . --quiet",
+    "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
+    "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
+    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "check": "npm run lint:errors && npm run typecheck",
+    "start": "electron-vite preview",
+    "dev": "electron-vite dev",
+    "build": "npm run check && electron-vite build",
+    "agent:demo": "esbuild examples/mcp/test-agent.ts --bundle --platform=node --format=cjs --external:electron --outfile=out/main/test-agent.js && node out/main/test-agent.js",
+    "mcp:cpp": "esbuild examples/mcp/test-cpp.ts --bundle --platform=node --format=cjs --external:electron --outfile=out/main/test-cpp.js && node out/main/test-cpp.js",
+    "agent:cpp": "esbuild examples/mcp/test-cpp-agent.ts --bundle --platform=node --format=cjs --external:electron --outfile=out/main/test-cpp-agent.js && node out/main/test-cpp-agent.js",
+    "bench": "esbuild src/main/infrastructure/mcp/server/stdio-server.ts --bundle --platform=node --format=cjs --external:electron --outfile=out/main/stdio-server.js && esbuild examples/mcp/benchmark.ts --bundle --platform=node --format=cjs --external:electron --outfile=out/main/benchmark.js && node out/main/benchmark.js",
+    "postinstall": "electron-builder install-app-deps",
+    "native:prepare": "node scripts/prepare-native.mjs",
+    "native:build": "node scripts/prepare-native.mjs --build",
+    "package:dir": "npm run build && npm run native:build && electron-builder --dir && node scripts/verify-package.mjs",
+    "package:win": "npm run build && npm run native:build && electron-builder --win nsis --x64 && node scripts/verify-package.mjs --installer",
+    "package:mac": "npm run build && npm run native:build && electron-builder --mac && node scripts/verify-package.mjs --installer",
+    "package:linux": "npm run build && npm run native:build && electron-builder --linux && node scripts/verify-package.mjs --installer",
+    "build:unpack": "npm run package:dir",
+    "build:win": "npm run package:win",
+    "build:mac": "npm run package:mac",
+    "build:linux": "npm run package:linux"
+  },
+  "dependencies": {
+    "@electron-toolkit/preload": "^3.0.2",
+    "@electron-toolkit/utils": "^4.0.0"
+  },
+  "devDependencies": {
+    "@electron-toolkit/eslint-config-prettier": "^3.0.0",
+    "@electron-toolkit/eslint-config-ts": "^3.1.0",
+    "@electron-toolkit/tsconfig": "^2.0.0",
+    "@types/node": "^22.19.1",
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.12",
+    "electron-vite": "^5.0.0",
+    "esbuild": "^0.25.12",
+    "eslint": "^9.39.1",
+    "prettier": "^3.7.4",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.6"
+  }
+}

@@ -17,7 +17,13 @@ export interface Skill {
   tools: MiniTool[]
 }
 
-/** 贷款 Skill 的本地工具定义。其执行函数由 Agent 直接调用。 */
+/**
+ * 贷款 Skill 可以只用 Markdown。设置 `tools: []`，在正文写明公式、代入步骤和输出格式，
+ * 激活后由模型自行计算，结果取决于模型如何处理公式和舍入。
+ *
+ * 需要结果可复现时，可以让 Markdown 通过 `tools` 引用本地工具。模型提取本金、年利率和
+ * 年限，Agent 调用下面的 handler，按固定公式和舍入规则计算。
+ */
 const calculateLoanPayment: MiniTool = {
   name: 'calculate-loan-payment',
   description: '按等额本息方式计算贷款月供、总利息、还款总额',

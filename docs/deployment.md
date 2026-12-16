@@ -146,6 +146,13 @@ npm run dev
 
 在 VS Code 中学习工作流时，可先在 `python/desktop_agent/workflow/nodes.py` 的 `ask` 和 `execute` 内打断点，再从「运行和调试」选择「Python Agent · 调试 LangGraph 工作流测试」并按 F5。该配置使用本工程的虚拟环境，在同一个 Python 进程里逐步运行图分支。若要查看跨进程通信，另读 `tests/test_process.py`，它会启动真实 Agent 子进程。
 
+### 在同一个窗口调试 Electron 与 Python
+
+1. 在仓库根目录执行 `npm run agent:sync`，让 uv 安装锁定的 `debugpy` 开发依赖。在 VS Code 启用 Python Debugger 扩展。若已有开发版占用 3100 端口，先退出该实例。
+2. 在主进程的 `chat-handlers.ts` 和 Python 的 `ipc/stdio_server.py` 中 `Chat.model_validate(data)` 这一行下断点。选择「Electron 主进程 + Python Agent」并按 F5。需要同时调试渲染进程时，选「Debug All」。
+3. 打开「知识库」或发送第一条消息。Electron 此时才启动 Python。Python 监听本机的 `127.0.0.1:5678`，等 VS Code 自动附加。看到「调用堆栈」中的「附加 Python Agent (debugpy)」后，发送问题即可命中聊天分支。需要检查 MCP 启动配置时，可以提前在 `tools/mcp/server_path.py` 的 `resolve_mcp_server()` 下断点。打开知识库即可触发，使用本地知识库时无需模型密钥。
+4. 两端暂停时，可在「调用堆栈」选择对应的进程查看变量。通过 stdio 发送后，按 F5 继续 Electron，让 Python 处理请求，再看 Python 断点处的状态。修改主进程代码触发重启后，可停止本次联合调试并重新按 F5。
+
 ## 6. 交付和安装
 
 1. 在目标平台执行打包命令。脚本完成 TypeScript 编译、主进程应用测试、原生编译、Python 测试、PyInstaller 目录打包与 electron-builder 装配。`scripts/verify-package.mjs` 会运行发布目录中的 Agent、扩展库、Skill 与 C++，模型服务使用本机模拟响应。

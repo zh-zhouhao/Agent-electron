@@ -69,11 +69,17 @@ export function agentLaunchOptions(): LaunchOptions {
   // 2. 只传递宿主目录与覆盖配置，本地 MCP 的候选路径和查找顺序由 Python 决定。
   const agentRoot = app.isPackaged ? { AGENT_RESOURCES_DIR: root } : { AGENT_PROJECT_DIR: root }
 
-  // 3. 密钥不写入命令行。用户数据放在可写目录，安装目录只存程序和随包资源。
+  // 3. VS Code 联合调试时，从调试入口等待附加，便于在 Agent 初始化前命中断点。
+  const debugAgent = !app.isPackaged && process.env.AGENT_DEBUG === '1'
+  const sourceArgs = debugAgent
+    ? ['-u', '-X', 'frozen_modules=off', '-m', 'desktop_agent.debug_entry']
+    : ['-u', '-m', 'desktop_agent']
+
+  // 4. 密钥不写入命令行。用户数据放在可写目录，安装目录只存程序和随包资源。
   const dataDir = app.getPath('userData')
   return {
     executable,
-    args: app.isPackaged ? [] : ['-u', '-m', 'desktop_agent'],
+    args: app.isPackaged ? [] : sourceArgs,
     cwd,
     env: {
       ...childEnvironment(),

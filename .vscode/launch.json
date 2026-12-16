@@ -16,18 +16,36 @@
       "console": "integratedTerminal"
     },
     {
-      "name": "Debug Main Process",
+      "name": "Electron 主进程 + Python Agent",
       "type": "node",
       "request": "launch",
-      "cwd": "${workspaceRoot}",
-      "runtimeExecutable": "${workspaceRoot}/node_modules/.bin/electron-vite",
-      "windows": {
-        "runtimeExecutable": "${workspaceRoot}/node_modules/.bin/electron-vite.cmd"
-      },
-      "runtimeArgs": ["--sourcemap"],
+      "cwd": "${workspaceFolder}",
+      "program": "${workspaceFolder}/node_modules/electron-vite/bin/electron-vite.js",
+      "args": ["dev", "--sourcemap"],
+      "console": "internalConsole",
+      "autoAttachChildProcesses": true,
+      "outputCapture": "std",
       "env": {
-        "REMOTE_DEBUGGING_PORT": "9222"
+        "AGENT_DEBUG": "1",
+        "REMOTE_DEBUGGING_PORT": "9222",
+        "ELECTRON_RUN_AS_NODE": null
+      },
+      "serverReadyAction": {
+        "pattern": "Python Agent debugpy listening on 127[.]0[.]0[.]1:5678",
+        "action": "startDebugging",
+        "name": "附加 Python Agent (debugpy)",
+        "killOnServerStop": true
       }
+    },
+    {
+      "name": "附加 Python Agent (debugpy)",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": {
+        "host": "127.0.0.1",
+        "port": 5678
+      },
+      "justMyCode": true
     },
     {
       "name": "Debug Renderer Process",
@@ -44,7 +62,8 @@
   "compounds": [
     {
       "name": "Debug All",
-      "configurations": ["Debug Main Process", "Debug Renderer Process"],
+      "configurations": ["Electron 主进程 + Python Agent", "Debug Renderer Process"],
+      "stopAll": true,
       "presentation": {
         "order": 1
       }

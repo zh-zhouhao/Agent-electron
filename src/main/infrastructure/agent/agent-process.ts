@@ -117,9 +117,8 @@ export class AgentProcess implements ChatAgent, KnowledgeAgent {
       }
     })
     // 日志走独立管道，不能混入协议帧。
-    child.stderr
-      .setEncoding('utf8')
-      .on('data', (text: string) => console.warn('[Agent]', text.trimEnd()))
+    const diagnostics = createInterface({ input: child.stderr, crlfDelay: Infinity })
+    diagnostics.on('line', (line) => console.warn('[Agent]', line))
     child.once('error', () => this.disconnect(child, 'Agent 启动失败，请检查安装环境'))
     child.stdin.on('error', () => this.disconnect(child, 'Agent 输入管道已关闭'))
     child.once('close', () => this.disconnect(child, 'Agent 进程已退出，请重试'))

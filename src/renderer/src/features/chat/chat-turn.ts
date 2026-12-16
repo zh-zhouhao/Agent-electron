@@ -1,5 +1,7 @@
-import type { ChatReply } from '../../../shared/types'
-import { renderMarkdown } from './markdown'
+import type { ChatReply } from '../../../../shared/types/chat'
+import { renderMarkdown } from '../../utils/markdown'
+
+const STEP_PREVIEW_LENGTH = 46
 
 interface ChatTurn {
   token: (text: string) => void
@@ -47,7 +49,8 @@ export function createChatTurn(messages: HTMLElement): ChatTurn {
   function step(text: string): void {
     rows.append(stepRow(text))
     details.hidden = false
-    const preview = text.length > 46 ? text.slice(0, 46) + '…' : text
+    const preview =
+      text.length > STEP_PREVIEW_LENGTH ? text.slice(0, STEP_PREVIEW_LENGTH) + '…' : text
     summary.textContent = `执行中（${rows.childElementCount} 步） ${preview}`
     scrollBottom()
   }

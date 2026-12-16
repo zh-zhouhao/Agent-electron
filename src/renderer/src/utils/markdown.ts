@@ -1,19 +1,20 @@
-function escapeHtml(s: string): string {
-  return s
+/** 模型回复可能包含来自文档或工具的 HTML，所有文本在拼接标签前统一转义。 */
+function escapeHtml(text: string): string {
+  return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
 }
 
-function renderInline(s: string): string {
-  const esc = escapeHtml(s)
-  return esc
+function renderInline(text: string): string {
+  return escapeHtml(text)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
 }
 
+/** 逐行解析标题、列表、引用和段落。离开列表时要补齐闭合标签。 */
 function renderBlock(text: string): string {
   const lines = text.split('\n')
   let html = ''
@@ -58,17 +59,19 @@ function renderBlock(text: string): string {
   return html
 }
 
+/** 将常用 Markdown 语法转换为页面可显示的 HTML，供流式终态和历史记录共用。 */
 export function renderMarkdown(text: string): string {
-  // 先按代码块（```）切分，代码块内不做 markdown 解析
+  // 1. 按代码围栏切分，奇数位置为代码块，偶数位置为普通段落。
   const parts = text.split(/```/g)
   let html = ''
   for (let i = 0; i < parts.length; i++) {
     if (i % 2 === 1) {
-      // 代码块：丢弃首行语言标签，其余转义输出
-      const nl = parts[i].indexOf('\n')
-      const code = nl >= 0 ? parts[i].slice(nl + 1) : parts[i]
+      // 2. 代码块去掉首行语言标签，保留代码中的 Markdown 字符。
+      const newline = parts[i].indexOf('\n')
+      const code = newline >= 0 ? parts[i].slice(newline + 1) : parts[i]
       html += `<pre><code>${escapeHtml(code.replace(/\n$/, ''))}</code></pre>`
     } else {
+      // 3. 普通段落先识别块级结构，再处理行内样式。
       html += renderBlock(parts[i])
     }
   }

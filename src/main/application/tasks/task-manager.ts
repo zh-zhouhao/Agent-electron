@@ -1,4 +1,4 @@
-import type { TaskSnapshot } from '../../../shared/types'
+import type { TaskSnapshot } from '../../../shared/types/task'
 
 type TaskOperation<T> = (signal: AbortSignal) => Promise<T>
 
@@ -14,13 +14,14 @@ export class TaskManager {
   private snapshots = new Map<string, TaskSnapshot>()
 
   async run<T>(taskId: string, operation: TaskOperation<T>): Promise<T> {
-    // 同一会话不能覆盖仍在执行的取消句柄。
+    // 1. 同一会话不能覆盖仍在执行的取消句柄。
     if (this.controllers.has(taskId)) throw new Error('该会话正在生成回复')
     const createdAt = Date.now()
     const controller = new AbortController()
     this.controllers.set(taskId, controller)
     this.snapshots.set(taskId, { taskId, status: 'queued', createdAt })
 
+    // 2. 开始执行。调用方通过同一个 signal 响应取消请求。
     this.update(taskId, { status: 'running', startedAt: Date.now() })
 
     try {
@@ -36,6 +37,7 @@ export class TaskManager {
       })
       throw error
     } finally {
+      // 3. 只保留终态快照，下一轮可以复用相同的会话 ID。
       this.controllers.delete(taskId)
     }
   }
@@ -58,5 +60,3 @@ export class TaskManager {
     this.snapshots.set(taskId, { ...current, ...patch })
   }
 }
-
-export const taskManager = new TaskManager()

@@ -1,14 +1,20 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { createInterface } from 'node:readline'
+import type { ChatReply } from '../../../shared/types/chat'
+import type { ChatHistoryItem } from '../../../shared/types/session'
+import type { KnowledgeSnapshot } from '../../../shared/types/knowledge'
+import type { ChatAgent, ChatStream } from '../../application/chat/chat-service'
+import type {
+  KnowledgeAgent,
+  MarkdownDocument
+} from '../../application/knowledge/knowledge-service'
 import { agentLaunchOptions } from './launch-options'
 
 type Command = 'chat' | 'knowledge.list' | 'knowledge.import' | 'knowledge.delete'
 
-interface Events {
+interface Events extends Partial<ChatStream> {
   signal?: AbortSignal
-  token?: (text: string) => void
-  step?: (text: string) => void
 }
 
 interface Pending extends Events {
@@ -23,12 +29,39 @@ interface AgentEvent {
 }
 
 /** 生命周期与 Electron 主进程一致。请求 ID 用于区分并发的聊天与知识库操作。 */
-export class AgentProcess {
+export class AgentProcess implements ChatAgent, KnowledgeAgent {
   private child?: ChildProcessWithoutNullStreams
   private readonly pending = new Map<string, Pending>()
 
+  /** 1. 将应用层的聊天操作翻译成 Python 协议，取消信号与实时回调留在本机。 */
+  chat(
+    message: string,
+    history: ChatHistoryItem[],
+    stream: ChatStream,
+    signal: AbortSignal
+  ): Promise<ChatReply> {
+    return this.request('chat', { message, history }, { ...stream, signal })
+  }
+
+  /** 2. 知识库操作共用一个子进程，只有导入时需要传输正文。 */
+  listKnowledge(): Promise<KnowledgeSnapshot> {
+    return this.request('knowledge.list')
+  }
+
+  importKnowledge({ name, text }: MarkdownDocument): Promise<KnowledgeSnapshot> {
+    return this.request('knowledge.import', { name, text })
+  }
+
+  deleteKnowledge(id: string): Promise<KnowledgeSnapshot> {
+    return this.request('knowledge.delete', { id })
+  }
+
   /** 注册接收器后再发消息。完成、异常、取消都走同一条清理路径。 */
-  async request<T>(command: Command, payload: object = {}, events: Events = {}): Promise<T> {
+  private async request<T>(
+    command: Command,
+    payload: object = {},
+    events: Events = {}
+  ): Promise<T> {
     events.signal?.throwIfAborted()
     const child = this.start()
     const requestId = randomUUID()
@@ -122,5 +155,3 @@ export class AgentProcess {
     if (this.child) this.disconnect(this.child, '应用退出')
   }
 }
-
-export const agentProcess = new AgentProcess()

@@ -4,7 +4,7 @@
 
 ## 1. 启动时注册，点击时执行
 
-[主入口](../src/main/index.ts) 在 `app.whenReady()` 里创建窗口并注册 IPC。此时主进程等待用户操作。首次聊天或打开知识库才会启动 Python，首次发现本地工具才会启动 C++。后续提问复用两个子进程。
+[主入口](../src/main/index.ts) 在 `app.whenReady()` 里调用 [createServices](../src/main/bootstrap/create-services.ts)，组装聊天、知识库、会话服务，注册 IPC 后再打开窗口。此时主进程等待用户操作。首次聊天或打开知识库才会启动 Python，首次发现本地工具才会启动 C++。后续提问复用两个子进程。
 
 ```mermaid
 sequenceDiagram
@@ -18,7 +18,7 @@ sequenceDiagram
     participant T as ToolSession
     U->>W: 输入问题并点击发送
     W->>E: chat(message, sessionId)
-    E->>E: TaskManager.run 与读取历史
+    E->>E: ChatService.send → TaskManager.run → SessionService.history
     E->>P: chat 帧，带独立 requestId
     P->>G: Agent.run / graph.ainvoke
     G->>K: 检索文档、召回记忆
@@ -44,7 +44,7 @@ sequenceDiagram
     end
     G-->>P: 最终回答、执行步骤与指标
     P-->>E: done
-    E->>E: 追加问答历史
+    E->>E: SessionService.recordTurn 保存完整问答
     E-->>W: 返回 ChatReply
 ```
 
@@ -53,24 +53,31 @@ sequenceDiagram
 ## 2. 对照这棵调用树打断点
 
 ```text
-src/renderer/src/chat/chat-controller.ts · initChat → send
-└─ window.api.chat(message, currentSessionId)
-   └─ src/preload/index.ts · ipcRenderer.invoke('chat', ...)
-      └─ src/main/interfaces/ipc/chat-handlers.ts · registerChatHandlers
-         └─ taskManager.run(sessionId, operation)
-            ├─ /clear → store.clearSession → 直接返回
-            ├─ store.getHistory(sessionId)
-            ├─ AgentProcess.request('chat', ...)
-            │  ├─ start → spawn → 写入 JSON 行
-            │  └─ python/desktop_agent/__main__.py · main
-            │     └─ StdioServer.serve → accept → _run → dispatch
-            │        └─ workflow/graph.py · Agent.run
-            │           ├─ ToolHub.open_session → 发现工具、创建独立技能状态
-            │           └─ graph.ainvoke → 执行各个节点
-            └─ store.appendToHistory → 保存用户消息与最终回复
+src/renderer/src/features/chat/chat-controller.ts · initChat → send
+└─ window.api.chat(message, sessionId)
+   └─ src/preload/index.ts · invoke('chat', ...) → ipcRenderer.invoke(IPC.chat, ...)
+      └─ chat-handlers.ts · handleRequest('chat', ...) 登记的回调
+         └─ ChatService.send → TaskManager.run(sessionId, operation)
+            ├─ /clear → SessionService.clear → 直接返回
+            └─ 普通问题 → ChatService.askAgent
+               ├─ SessionService.history → SessionStore.getHistory
+               ├─ AgentProcess.chat → request('chat', ...)
+               │  ├─ start → 首次 spawn → 写入 JSON 行
+               │  └─ python/desktop_agent/__main__.py · main
+               │     └─ StdioServer.serve → accept → _run → dispatch
+               │        └─ workflow/graph.py · Agent.run
+               │           ├─ ToolHub.open_session → 发现工具、创建独立技能状态
+               │           └─ graph.ainvoke → 执行各个节点
+               └─ signal.throwIfAborted → SessionService.recordTurn → SessionStore.saveHistory
 ```
 
-返回事件由 `AgentProcess.dispatch` 用 requestId 找回请求回调，主进程发送 `chat-token` 和 `chat-step`。渲染进程的 [createChatTurn](../src/renderer/src/chat/chat-turn.ts) 负责局部渲染与终态校准。
+**调试一轮问答时，建议依次设置三个断点。**
+
+1. 在 [send](../src/renderer/src/features/chat/chat-controller.ts) 的 `window.api.chat` 处查看问题和当前会话 ID。此时页面已经订阅正文和执行步骤。
+2. 在 [聊天处理器](../src/main/interfaces/ipc/chat-handlers.ts) 的 `chat.send` 处查看主进程收到的参数。`registerChatHandlers` 只在启动时执行，后续提问会进入它注册的回调。
+3. 在 [ChatService.askAgent](../src/main/application/chat/chat-service.ts) 的 `this.agent.chat` 处查看送往 Python 的历史。在 `recordTurn` 处查看最终答复。发送 `/clear` 或中途停止时不会写入这一轮问答。
+
+流式事件走另一条返回路径。`AgentProcess.dispatch` 通过 `requestId` 找回请求回调，`ChatService` 忽略取消后到达的文字，主进程向原页面发送 `chat-token` 和 `chat-step`。渲染进程的 [createChatTurn](../src/renderer/src/features/chat/chat-turn.ts) 负责局部渲染与终态校准。
 
 ## 3. LangGraph 如何决定下一步
 
@@ -97,7 +104,7 @@ flowchart TD
 ## 4. 停止、超时与故障
 
 ```text
-点击停止 → cancel-chat → TaskManager.cancel(sessionId)
+点击停止 → window.api.cancelChat → cancel-chat → ChatService.cancel → TaskManager.cancel(sessionId)
   → AbortController.abort()
   → AgentProcess 结束本地等待 + 向 Python 发送同一 requestId 的 cancel
   → StdioServer.accept → asyncio.Task.cancel()

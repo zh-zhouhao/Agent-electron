@@ -1,48 +1,42 @@
-import { contextBridge, ipcRenderer } from 'electron'
-import type { IpcRendererEvent } from 'electron'
-import type { DesktopApi } from './api'
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { IPC, type ChatEventChannel } from '../shared/ipc/channels'
+import type { DesktopApi, DesktopRequests } from '../shared/ipc/desktop-api'
 
-/** 只转发业务数据。返回的清理函数只移除当前订阅，避免影响其它监听者。 */
-function subscribe<T>(channel: string, callback: (data: T) => void): () => void {
-  const listener = (_event: IpcRendererEvent, data: T): void => callback(data)
+/** 按接口方法名查找通道，调用参数和返回类型都来自同一份请求契约。 */
+function invoke<K extends keyof DesktopRequests>(
+  method: K,
+  ...args: Parameters<DesktopRequests[K]>
+): ReturnType<DesktopRequests[K]> {
+  return ipcRenderer.invoke(IPC[method], ...args) as ReturnType<DesktopRequests[K]>
+}
+
+/** 只转发文字，隐藏 Electron 事件对象。每个订阅只能移除自己的监听器。 */
+function subscribe(channel: ChatEventChannel, callback: (text: string) => void): () => void {
+  const listener = (_event: IpcRendererEvent, text: string): void => callback(text)
   ipcRenderer.on(channel, listener)
   return () => ipcRenderer.removeListener(channel, listener)
 }
 
-// 1. 按用途声明可访问的 IPC 通道。页面不能直接发送任意 IPC 消息。
 const api: DesktopApi = {
-  // 双向 IPC：调用主进程的 'get-system-info' 处理器，等待其返回值
-  getSystemInfo: () => ipcRenderer.invoke('get-system-info'),
+  // 1. chat 返回最终答复，两个订阅在生成过程中分别接收文字和执行步骤。
+  chat: (message, sessionId) => invoke('chat', message, sessionId),
+  onChatToken: (callback) => subscribe(IPC.onChatToken, callback),
+  onChatStep: (callback) => subscribe(IPC.onChatStep, callback),
+  cancelChat: (sessionId) => invoke('cancelChat', sessionId),
+  getTaskStatus: (sessionId) => invoke('getTaskStatus', sessionId),
 
-  // CPU 密集计算（主进程直接算，会卡）
-  runHeavyOnMain: () => ipcRenderer.invoke('run-heavy-main'),
+  // 2. 导入时由主进程打开文件选择器，页面不能传入本机路径。
+  listKnowledge: () => invoke('listKnowledge'),
+  importKnowledge: () => invoke('importKnowledge'),
+  deleteKnowledge: (id) => invoke('deleteKnowledge', id),
 
-  // CPU 密集计算（worker 线程算，不卡）
-  runHeavyOnWorker: () => ipcRenderer.invoke('run-heavy-worker'),
-
-  onPushMessage: (callback) => subscribe('push-message', callback),
-
-  // 2. chat 返回最终结果，token 与步骤分别订阅，在聊天期间实时送达。
-  chat: (message, sessionId) => ipcRenderer.invoke('chat', message, sessionId),
-  onChatToken: (callback) => subscribe('chat-token', callback),
-  onChatStep: (callback) => subscribe('chat-step', callback),
-
-  // 停止生成：中断指定会话进行中的 agent 请求
-  cancelChat: (sessionId) => ipcRenderer.invoke('cancel-chat', sessionId),
-
-  // 3. 上传时由主进程弹出文件选择器，页面不能指定磁盘路径。取消选择返回 null。
-  listKnowledge: () => ipcRenderer.invoke('knowledge-list'),
-  importKnowledge: () => ipcRenderer.invoke('knowledge-import'),
-  deleteKnowledge: (id) => ipcRenderer.invoke('knowledge-delete', id),
-
-  // 会话管理：多开 / 切换 / 持久化
-  listSessions: () => ipcRenderer.invoke('list-sessions'),
-  createSession: () => ipcRenderer.invoke('create-session'),
-  getSessionMessages: (sessionId) => ipcRenderer.invoke('get-session-messages', sessionId),
-  clearSession: (sessionId) => ipcRenderer.invoke('clear-session', sessionId),
-  deleteSession: (sessionId) => ipcRenderer.invoke('delete-session', sessionId),
-  getTaskStatus: (taskId) => ipcRenderer.invoke('get-task-status', taskId)
+  // 3. 会话列表只返回摘要，选择会话后再按 ID 请求消息。
+  listSessions: () => invoke('listSessions'),
+  createSession: () => invoke('createSession'),
+  getSessionMessages: (sessionId) => invoke('getSessionMessages', sessionId),
+  clearSession: (sessionId) => invoke('clearSession', sessionId),
+  deleteSession: (sessionId) => invoke('deleteSession', sessionId)
 }
 
-// 4. BrowserWindow 开启上下文隔离，只公开上述业务接口。
+// 4. 只公开上面的业务方法，通用 invoke 和 subscribe 留在隔离环境。
 contextBridge.exposeInMainWorld('api', api)

@@ -37,10 +37,10 @@ npm run dev
 ```text
 electron-app/
 ├── src/                       Electron 客户端
-│   ├── main/                  主进程、IPC、任务与子进程管理
+│   ├── main/                  启动装配、IPC、业务用例和基础设施
 │   ├── preload/               窗口可调用的 API
 │   ├── renderer/              聊天与知识库界面
-│   └── shared/                跨进程数据类型
+│   └── shared/                IPC 通道、接口和跨进程数据类型
 ├── python/                    同一个 uv 项目
 │   ├── desktop_agent/         本地 Agent、工作流、模型与工具
 │   ├── knowledge_core/        共享文档处理、SQLite 向量索引
@@ -50,11 +50,12 @@ electron-app/
 ├── native/mcp-server/         C++ MCP 服务和传输基准
 ├── config/                    配置模板与本地覆盖
 ├── scripts/                   构建、桌面测试与发布验证
-├── examples/mcp/              独立 TypeScript 联调示例
+├── tests/main/                桌面应用服务和文件读写测试
+├── examples/                  Electron 线程实验与 MCP 联调示例
 └── docs/                      开发、调用链与部署手册
 ```
 
-跟踪一次提问，可以从 [聊天处理器](src/main/interfaces/ipc/chat-handlers.ts) 进入 [Python 请求分发](python/desktop_agent/ipc/stdio_server.py)，再看 [LangGraph 路由](python/desktop_agent/workflow/graph.py) 和 [节点实现](python/desktop_agent/workflow/nodes.py)。
+跟踪一次提问，建议先看 [页面发送](src/renderer/src/features/chat/chat-controller.ts)，再看 [聊天 IPC](src/main/interfaces/ipc/chat-handlers.ts) 和 [ChatService.send](src/main/application/chat/chat-service.ts)。前者把分片送回窗口，后者控制任务、读取历史、调用 Agent 并保存结果。进入 Python 后继续读 [请求分发](python/desktop_agent/ipc/stdio_server.py)、[LangGraph 路由](python/desktop_agent/workflow/graph.py) 和 [节点实现](python/desktop_agent/workflow/nodes.py)。
 
 | 目的                                 | 入口                                                          |
 | ------------------------------------ | ------------------------------------------------------------- |
@@ -64,6 +65,7 @@ electron-app/
 | 跟踪 Python 如何调用 C++             | [MCP 协议与调用链](docs/agent-to-mcp-server.md)               |
 | 理解 Markdown 分块、向量库、共享缓存 | [知识库与服务协议](docs/knowledge-and-services.md)            |
 | 开发、配置、测试、安装与故障排查     | [部署手册](docs/deployment.md)                                |
+| 运行 Worker 实验，比较主进程与子线程 | [Electron 独立示例](examples/electron/README.md)              |
 | 独立运行 TS/C++ 对比实验             | [MCP 联调示例](examples/README.md)                            |
 
 ## 验证和交付
@@ -74,4 +76,4 @@ npm run test:desktop
 npm run package:win
 ```
 
-前两条命令分别做静态检查与 Python 测试、真实 Electron 离线联调。最后一条生成 Windows x64 安装包并在解包目录运行 Python、向量库和 C++ 联合验收。测试使用临时目录和本地模拟模型服务。
+`verify` 检查代码和类型，运行主进程与 Python 测试。`test:desktop` 启动隐藏的 Electron 窗口，用临时目录和本机模拟模型完成离线联调。`package:win` 生成 Windows x64 安装包，并在解包目录中联合验证 Python、向量库和 C++。

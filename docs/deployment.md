@@ -25,6 +25,18 @@ npm run native:build
 
 `agent:sync` 按锁文件创建 `python/.venv`。缺少对应 Python 时可先运行 `uv python install 3.13`。`native:build` 调用 CMake 并将程序暂存到 `.packaging/native`。也可设置 `MCP_CPP_EXE` 为已编译的可执行文件。
 
+### VS Code 识别 Python 依赖
+
+用 VS Code 打开仓库根目录。工作区默认使用 Windows 解释器 `python/.venv/Scripts/python.exe`，同时将 `python/` 设为本地模块的搜索目录。macOS 和 Linux 开发者可通过 `Python: Select Interpreter` 选择 `python/.venv/bin/python`。
+
+如果移动工程后大量导入出现黄色波浪线，先在仓库根目录确认当前环境能加载依赖。
+
+```powershell
+uv run --project python --locked --no-sync python -c "import sys, langgraph, langchain_deepseek, sqlite_vec, fastapi; print(sys.executable)"
+```
+
+若命令成功，检查 VS Code「输出 → Python Language Server」中当前工程的 `pythonPath`。它应指向上面打印的解释器文件。若仍是旧路径、系统 Python 或仅指向 `.venv` 目录，执行 `Python: Select Interpreter` 重新选择。若命令提示缺包，运行 `npm run agent:sync` 恢复锁文件中的开发依赖。
+
 ### 本地模型配置
 
 已有本地配置可以继续使用。尚未创建时，复制空模板，避免覆盖现有配置。
@@ -113,17 +125,20 @@ npm run dev
 
 ## 5. 联调与验收
 
-| 命令                   | 覆盖范围                                                                                                          |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `npm run check`        | ESLint 错误、主进程及渲染进程类型                                                                                 |
-| `npm run agent:check`  | Ruff、格式、Python 单元与跨进程测试                                                                               |
-| `npm run verify`       | 上述两组检查                                                                                                      |
-| `npm run test:desktop` | 构建后运行隐藏 Electron 窗口，模拟原生文件选择和 DeepSeek SSE，实际验证上传、去重、检索、删除、流式停止和历史隔离 |
-| `npm run mcp:cpp`      | 独立 TS 联调，自动查找已编译的 C++ 程序                                                                           |
-| `npm run bench`        | 独立比较 TS 与 C++ stdio 性能                                                                                     |
-| `npm run build`        | 构建 Electron 的主进程、Preload 和页面到 `out`                                                                    |
-| `npm run package:dir`  | 构建可运行的解包目录并验证发布资源                                                                                |
-| `npm run package:win`  | 在 Windows 构建 x64 NSIS 安装包并执行打包验收                                                                     |
+| 命令                            | 覆盖范围                                                                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check`                 | ESLint 错误、主进程及渲染进程类型                                                                                            |
+| `npm run test:main`             | 无需 Electron，验证旧会话恢复、历史截断、重复发送、生成取消、异常恢复和 Markdown 读取                                        |
+| `npm run agent:check`           | Ruff、格式、Python 单元与跨进程测试                                                                                          |
+| `npm run verify`                | 运行静态检查、主进程应用测试和 Python 测试                                                                                   |
+| `npm run test:desktop`          | 构建后运行隐藏 Electron 窗口，模拟原生文件选择和 DeepSeek SSE，实际验证上传、去重、检索、删除、流式停止、`/clear` 和会话隔离 |
+| `npm run example:electron`      | 单独打开 [Electron 教学窗口](../examples/electron/README.md)，观察主进程与 Worker 计算                                       |
+| `npm run test:example:electron` | 隐藏示例窗口，自动验证系统信息、两种计算与定时推送                                                                           |
+| `npm run mcp:cpp`               | 独立 TS 联调，自动查找已编译的 C++ 程序                                                                                      |
+| `npm run bench`                 | 独立比较 TS 与 C++ stdio 性能                                                                                                |
+| `npm run build`                 | 构建 Electron 的主进程、Preload 和页面到 `out`                                                                               |
+| `npm run package:dir`           | 构建可运行的解包目录并验证发布资源                                                                                           |
+| `npm run package:win`           | 在 Windows 构建 x64 NSIS 安装包并执行打包验收                                                                                |
 
 测试时使用临时数据和本地模拟模型。仅在有实际凭据、明确允许上传业务数据的环境中做真实模型验收。
 
@@ -131,8 +146,8 @@ npm run dev
 
 ## 6. 交付和安装
 
-1. 在目标平台执行打包命令。脚本完成 TypeScript 编译、原生编译、Python 测试、PyInstaller 目录打包与 electron-builder 装配。`scripts/verify-package.mjs` 会运行发布目录中的 Agent、扩展库、Skill 与 C++，模型服务使用本机模拟响应。
-2. Windows 交付文件为 `dist/electron-learning-1.0.0-win-x64-setup.exe`。也可整目录复制 `dist/win-unpacked` 验证，不能只复制主 EXE。`resources/agent` 包含 Python 运行时，`resources/native` 包含 C++，`resources/skills` 放受信任 Markdown。本地密钥和可选 HTTP 服务不随包发布。
+1. 在目标平台执行打包命令。脚本完成 TypeScript 编译、主进程应用测试、原生编译、Python 测试、PyInstaller 目录打包与 electron-builder 装配。`scripts/verify-package.mjs` 会运行发布目录中的 Agent、扩展库、Skill 与 C++，模型服务使用本机模拟响应。
+2. Windows 交付文件为 `dist/electron-learning-1.0.0-win-x64-setup.exe`。也可整目录复制 `dist/win-unpacked` 验证，不能只复制主 EXE。`resources/agent` 包含 Python 运行时，`resources/native` 包含 C++，`resources/skills` 放受信任 Markdown。桌面构建仅收录 `out/main`、`out/preload`、`out/renderer` 三个输出目录。本地密钥、独立示例、测试和可选 HTTP 服务不随包发布。
 3. 安装后可用 `DEEPSEEK_API_KEY`，或在 Electron 的 `userData/config/app.config.local.json` 创建同结构配置。Windows 默认数据根目录通常在 `%APPDATA%` 下，具体名称由应用名决定。主进程启动时输出 `[Store] 会话文件路径`，它所在的目录就是 `userData`。
 4. 更新前先完全退出客户端，备份 `chat-sessions.json`、`knowledge.json`、`knowledge.sqlite3` 及本地配置。首次使用新版本无需迁移旧会话和反思记忆。需要回退时保留备份，旧程序无法使用新增文档向量库。
 5. 正式发布前配置代码签名并在干净的目标系统完成安装、升级和卸载验收。macOS 和 Linux 需各自在对应环境完成构建，特别检查 sqlite-vec 动态库加载、执行权限和签名。

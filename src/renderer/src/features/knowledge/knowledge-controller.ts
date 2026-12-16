@@ -1,6 +1,12 @@
-import type { KnowledgeDocument, KnowledgeSnapshot } from '../../../shared/types'
+import type { KnowledgeDocument, KnowledgeSnapshot } from '../../../../shared/types/knowledge'
 
 const updatedTime = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })
+
+const feedback = {
+  refresh: { loading: '正在加载文档…', done: '' },
+  import: { loading: '正在选择并导入文档…', done: '导入完成。现在可以在聊天中提问。' },
+  delete: { loading: '正在删除文档…', done: '文档已从知识库删除。' }
+}
 
 /** 文档名来自用户或服务器。只渲染纯文本，避免把文件名当成 HTML 执行。 */
 function documentRow(item: KnowledgeDocument, onDelete: () => void): HTMLLIElement {
@@ -42,7 +48,7 @@ export function initKnowledge(): void {
   const status = document.querySelector<HTMLElement>('#knowledgeStatus')!
   const empty = document.querySelector<HTMLElement>('#knowledgeEmpty')!
   const list = document.querySelector<HTMLUListElement>('#knowledgeList')!
-  const confirm = document.querySelector<HTMLDialogElement>('#knowledgeDeleteDialog')!
+  const deleteDialog = document.querySelector<HTMLDialogElement>('#knowledgeDeleteDialog')!
   const description = document.querySelector<HTMLElement>('#deleteDescription')!
 
   let busy = false
@@ -66,8 +72,8 @@ export function initKnowledge(): void {
   }
 
   // 2. 串行执行维护操作，以服务返回的快照为准，取消文件选择不影响当前列表。
-  async function run(
-    action: 'refresh' | 'import' | 'delete',
+  async function runAction(
+    action: keyof typeof feedback,
     execute: () => Promise<KnowledgeSnapshot | null>
   ): Promise<void> {
     if (busy) return
@@ -77,11 +83,6 @@ export function initKnowledge(): void {
     upload.disabled = true
     list.inert = true
     status.classList.remove('knowledge-error')
-    const feedback = {
-      refresh: { loading: '正在加载文档…', done: '' },
-      import: { loading: '正在选择并导入文档…', done: '导入完成。现在可以在聊天中提问。' },
-      delete: { loading: '正在删除文档…', done: '文档已从知识库删除。' }
-    }
     status.textContent = feedback[action].loading
     try {
       const snapshot = await execute()
@@ -103,23 +104,25 @@ export function initKnowledge(): void {
     description.textContent =
       `将删除「${item.name}」及其索引。` +
       (remote ? '此操作会影响使用该企业知识库的其他成员。' : '本地原始文件会保留。')
-    confirm.returnValue = ''
-    confirm.addEventListener(
+    deleteDialog.returnValue = ''
+    deleteDialog.addEventListener(
       'close',
       () => {
-        if (confirm.returnValue === 'confirm')
-          void run('delete', () => window.api.deleteKnowledge(item.id))
+        if (deleteDialog.returnValue === 'confirm') {
+          void runAction('delete', () => window.api.deleteKnowledge(item.id))
+        }
       },
       { once: true }
     )
-    confirm.showModal()
+    deleteDialog.showModal()
   }
 
+  // 4. 每次打开都刷新列表，避免展示其他成员更新前的企业知识库快照。
   open.addEventListener('click', () => {
     dialog.showModal()
-    void run('refresh', window.api.listKnowledge)
+    void runAction('refresh', window.api.listKnowledge)
   })
   close.addEventListener('click', () => dialog.close())
-  upload.addEventListener('click', () => void run('import', window.api.importKnowledge))
-  refresh.addEventListener('click', () => void run('refresh', window.api.listKnowledge))
+  upload.addEventListener('click', () => void runAction('import', window.api.importKnowledge))
+  refresh.addEventListener('click', () => void runAction('refresh', window.api.listKnowledge))
 }

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'"
+    />
+    <title>Electron 实验 · 主进程与 Worker</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="renderer.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p id="system">正在读取系统信息…</p>
+        <h1>主进程与 Worker</h1>
+        <p>两种方式都计算第 43 个斐波那契数。依次运行，观察主进程每秒发来的消息。</p>
+      </header>
+      <section class="stream" aria-label="定时推送">
+        <span>主进程推送</span>
+        <strong id="count">等待消息…</strong>
+        <span id="clock"></span>
+      </section>
+      <section aria-label="计算方式">
+        <article>
+          <button id="main">主进程计算</button>
+          <div>
+            <p>同步计算期间推送会暂停。</p>
+            <output id="main-result">尚未运行</output>
+          </div>
+        </article>
+        <article>
+          <button id="worker">Worker 计算</button>
+          <div>
+            <p>独立线程计算期间推送仍会继续。</p>
+            <output id="worker-result">尚未运行</output>
+          </div>
+        </article>
+      </section>
+      <footer>耗时只统计计算本身，未计入线程启动和 IPC 往返时间。</footer>
+    </main>
+  </body>
+</html>

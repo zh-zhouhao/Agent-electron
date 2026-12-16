@@ -1,30 +1,4 @@
-@import './base.css';
-@import './knowledge.css';
-
-html,
-body {
-  height: 100%;
-}
-
-body {
-  display: flex;
-  overflow: hidden;
-  background-image: url('./wavy-lines.svg');
-  background-size: cover;
-  user-select: none;
-}
-
-#app {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: 720px;
-  height: 100vh;
-  margin: 0 auto;
-  padding: 16px;
-  gap: 12px;
-}
-
+/* 聊天工具栏、会话标签与消息列表。 */
 .chat-header {
   display: flex;
   flex-wrap: wrap;
@@ -243,18 +217,7 @@ body {
   margin-bottom: 4px;
 }
 
-button:focus-visible,
-summary:focus-visible {
-  outline: 2px solid #8ec5ff;
-  outline-offset: 2px;
-}
-
 @media (max-width: 650px) {
-  #app {
-    padding: 12px;
-    gap: 8px;
-  }
-
   .chat-header-actions {
     width: 100%;
     gap: 6px;

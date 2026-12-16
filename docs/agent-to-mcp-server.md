@@ -38,9 +38,9 @@ sequenceDiagram
 ## 2. 代码调用树
 
 ```text
-Electron · src/main/infrastructure/agent
-├─ launch-options.ts · agentLaunchOptions → resolveMcpServer → 设置 MCP_SERVER_PATH
-└─ agent-process.ts · AgentProcess.request → 启动 Python，发送 chat
+Electron · ChatService.askAgent → AgentProcess.chat → request
+├─ 首次启动 · agentLaunchOptions → resolveMcpServer → 设置 MCP_SERVER_PATH
+└─ 写入 chat 请求 → Python StdioServer.dispatch
    └─ python/desktop_agent/workflow/graph.py · Agent.run
       ├─ tools/hub.py · ToolHub.open_session
       │  └─ tools/mcp/client.py · McpClient.discover → _request("tools/list")

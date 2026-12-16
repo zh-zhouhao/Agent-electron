@@ -6,8 +6,9 @@ directories:
   output: dist
 asar: true
 files:
-  - out/**/*
-  - '!out/examples/**'
+  - out/main/**/*
+  - out/preload/**/*
+  - out/renderer/**/*
   - resources/**/*
   - config/app.config.default.json
   - package.json

@@ -46,19 +46,23 @@ sequenceDiagram
 ### 上传调用树
 
 ```text
-renderer/src/knowledge/knowledge-controller.ts · initKnowledge
-└─ window.api.importKnowledge → ipcRenderer.invoke('knowledge-import')
-   └─ main/interfaces/ipc/knowledge-handlers.ts
-      ├─ dialog.showOpenDialog → readMarkdown
-      └─ AgentProcess.request('knowledge.import', {name, text})
-         └─ StdioServer.dispatch → KnowledgeBase.import_document
-            ├─ MarkdownDocument.parse → 文件名标准化、大小和正文校验
-            ├─ 本机 → LocalDocuments.import_document
-            │  ├─ split_markdown → tokenize → vectorize
-            │  └─ 写入 documents、chunks、vectors，返回最新列表
-            └─ 企业 → RemoteDocuments.import_document
-               └─ PUT /documents/{id} → Workspace.import_document → LocalDocuments
+src/renderer/src/features/knowledge/knowledge-controller.ts · initKnowledge
+└─ window.api.importKnowledge → ipcRenderer.invoke(IPC.importKnowledge)
+   └─ main/interfaces/ipc/knowledge-handlers.ts · 导入回调
+      ├─ dialog.showOpenDialog → 取消时返回 null
+      └─ KnowledgeService.importFile
+         ├─ readMarkdown → 检查类型、大小和 UTF-8 编码
+         └─ AgentProcess.importKnowledge → request('knowledge.import', {name, text})
+            └─ StdioServer.dispatch → KnowledgeBase.import_document
+               ├─ MarkdownDocument.parse → 文件名标准化、大小和正文校验
+               ├─ 本机 → LocalDocuments.import_document
+               │  ├─ split_markdown → tokenize → vectorize
+               │  └─ 写入 documents、chunks、vectors，返回最新列表
+               └─ 企业 → RemoteDocuments.import_document
+                  └─ PUT /documents/{id} → Workspace.import_document → LocalDocuments
 ```
+
+排查导入问题时，先看[文件选择结果](../src/main/interfaces/ipc/knowledge-handlers.ts)，再跟进 [KnowledgeService.importFile](../src/main/application/knowledge/knowledge-service.ts)。[readMarkdown](../src/main/infrastructure/filesystem/markdown-reader.ts) 读取成功后只返回文件名和正文。绝对路径留在 Electron 主进程。
 
 ### 提问调用树
 

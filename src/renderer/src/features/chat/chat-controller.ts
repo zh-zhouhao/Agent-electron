@@ -1,14 +1,14 @@
+import { renderMarkdown } from '../../utils/markdown'
 import { createChatTurn } from './chat-turn'
-import { renderMarkdown } from './markdown'
 
 /** 负责页面交互和会话切换。每轮回复的渲染与订阅独立管理。 */
 export function initChat(): void {
   const messages = document.querySelector<HTMLElement>('#chatMessages')!
   const input = document.querySelector<HTMLInputElement>('#chatInput')!
   const sendButton = document.querySelector<HTMLButtonElement>('#chatSend')!
-  const example = document.querySelector<HTMLButtonElement>('#chatLoanExample')!
-  const create = document.querySelector<HTMLButtonElement>('#chatNew')!
-  const clear = document.querySelector<HTMLButtonElement>('#chatClear')!
+  const loanExampleButton = document.querySelector<HTMLButtonElement>('#chatLoanExample')!
+  const newSessionButton = document.querySelector<HTMLButtonElement>('#chatNew')!
+  const clearSessionButton = document.querySelector<HTMLButtonElement>('#chatClear')!
   const sessions = document.querySelector<HTMLElement>('#chatSessions')!
 
   let sessionId = ''
@@ -22,12 +22,15 @@ export function initChat(): void {
     sendButton.textContent = running ? '停止' : '发送'
     sendButton.classList.toggle('chat-send-stop', running)
     sendButton.disabled = state === 'loading' || !sessionId
-    create.disabled = busy
-    clear.disabled = example.disabled = input.disabled = busy || !sessionId
+    newSessionButton.disabled = busy
+    clearSessionButton.disabled = busy || !sessionId
+    loanExampleButton.disabled = busy || !sessionId
+    input.disabled = busy || !sessionId
     for (const chip of sessions.querySelectorAll('button')) chip.disabled = busy
     if (!busy && !document.querySelector('dialog[open]')) input.focus()
   }
 
+  /** 仅已完成的模型回复按 Markdown 排版。用户输入和状态提示按纯文本显示。 */
   function appendMessage(role: 'user' | 'assistant' | 'log', text: string): void {
     const entry = document.createElement('div')
     entry.className = `chat-msg chat-msg-${role}`
@@ -44,7 +47,8 @@ export function initChat(): void {
       const chip = document.createElement('button')
       chip.className = 'session-chip'
       chip.disabled = state !== 'ready'
-      chip.textContent = chip.title = item.title || '新会话'
+      chip.title = item.title || '新会话'
+      chip.textContent = chip.title
       if (item.id === sessionId) {
         chip.classList.add('session-chip-active')
         chip.setAttribute('aria-current', 'true')
@@ -123,11 +127,12 @@ export function initChat(): void {
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.isComposing) void send()
   })
-  example.addEventListener('click', () => {
+  // 5. 示例仅填入问题，用户确认后仍通过同一个 send() 发起请求。
+  loanExampleButton.addEventListener('click', () => {
     input.value = '请用贷款计算技能，算一下本金 200 万、年利率 3.25%、期限 30 年的等额本息月供。'
     input.focus()
   })
-  create.addEventListener('click', () => void loadSession('create'))
-  clear.addEventListener('click', () => void loadSession('clear'))
+  newSessionButton.addEventListener('click', () => void loadSession('create'))
+  clearSessionButton.addEventListener('click', () => void loadSession('clear'))
   void loadSession('initial')
 }

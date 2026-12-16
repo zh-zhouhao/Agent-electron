@@ -10,5 +10,44 @@ export default defineConfig(
     ignores: ['**/node_modules', '**/dist', '**/out', 'native/**', '.packaging/**', 'python/**']
   },
   tseslint.configs.recommended,
+  {
+    // 应用层声明所需的能力，具体的文件读写、进程和窗口对象由启动模块接入。
+    files: ['src/main/application/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                'electron',
+                'node:*',
+                '**/infrastructure/**',
+                '**/interfaces/**',
+                '**/bootstrap/**'
+              ],
+              message: '请在应用层定义所需接口，并在 bootstrap/create-services.ts 中传入实现。'
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    files: ['src/main/interfaces/ipc/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/infrastructure/**', '**/bootstrap/**'],
+              message: 'IPC 处理器通过应用服务执行业务，避免直接依赖持久化或子进程。'
+            }
+          ]
+        }
+      ]
+    }
+  },
   eslintConfigPrettier
 )

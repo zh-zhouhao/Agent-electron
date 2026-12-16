@@ -1,20 +1,14 @@
-import { ipcMain } from 'electron'
-import type { ChatHistoryItem, ChatSessionMeta } from '../../../shared/types'
-import { store } from '../../infrastructure/persistence/session-store'
+import type { SessionService } from '../../application/sessions/session-service'
+import { handleRequest, requireSessionId } from './handle-request'
 
-/** 将会话管理请求交给 SessionStore，由它负责数据读取和持久化。 */
-export function registerSessionHandlers(): void {
-  // 1. 会话列表使用摘要，切换到指定会话时再读取完整历史。
-  ipcMain.handle('list-sessions', (): ChatSessionMeta[] => store.listSessions())
-  ipcMain.handle('create-session', (): ChatSessionMeta => store.createSession())
-  ipcMain.handle('get-session-messages', (_event, sessionId: string): ChatHistoryItem[] =>
-    store.getHistory(sessionId)
-  )
-  // 2. 清空保留会话 ID，删除则移除会话及其历史。
-  ipcMain.handle('clear-session', (_event, sessionId: string): void =>
-    store.clearSession(sessionId)
-  )
-  ipcMain.handle('delete-session', (_event, sessionId: string): void =>
-    store.deleteSession(sessionId)
-  )
+/** 把窗口的会话操作映射到 SessionService。存储格式和文件位置对页面透明。 */
+export function registerSessionHandlers(sessions: SessionService): void {
+  // 1. 会话列表只读取摘要，切换到某个会话时再加载完整历史。
+  handleRequest('listSessions', () => sessions.list())
+  handleRequest('createSession', () => sessions.create())
+  handleRequest('getSessionMessages', (_event, id) => sessions.history(requireSessionId(id)))
+
+  // 2. 清空后仍可继续提问，删除则同时移除会话及其历史。
+  handleRequest('clearSession', (_event, id) => sessions.clear(requireSessionId(id)))
+  handleRequest('deleteSession', (_event, id) => sessions.delete(requireSessionId(id)))
 }

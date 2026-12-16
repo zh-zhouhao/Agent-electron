@@ -1,4 +1,4 @@
-/* 入口沿用聊天工具栏的深色主题。文档列表较长时只滚动列表区域。 */
+/* 知识库入口和管理对话框。文档较多时仅列表区域滚动。 */
 .knowledge-open,
 #knowledgeImport,
 #knowledgeClose {

@@ -60,6 +60,8 @@ src/main/infrastructure/mcp/
 
 ## Skill 代码阅读顺序
 
+普通工具如何执行、Skill 如何激活并开放专属工具，见 [Agent 的工具调用与 Skill 激活链路](agent-tools-and-skills.md)。
+
 1. 从 [内置 Skill](../src/main/infrastructure/skills/builtins) 看会议纪要和贷款计算的 Markdown 定义。贷款工具的 TypeScript 实现也在这里。
 2. 在 [`skill-catalog.ts`](../src/main/infrastructure/skills/skill-catalog.ts) 查看 Markdown 的读取和工具名绑定。Agent 激活 Skill 后，将说明交给模型，并在需要时调用已绑定的本地工具。
 3. 通过桌面应用的「房贷示例」查看 Skill 激活和本地工具的执行结果。[操作步骤](../README.md#内置房贷示例)

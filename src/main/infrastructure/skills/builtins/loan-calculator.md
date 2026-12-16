@@ -1,7 +1,7 @@
 ---
 name: loan-calculator
 description: 计算贷款（房贷/车贷等）的月供、总利息、还款总额
-tools: [calculate-loan-payment]
+tools: [loan-calculator]
 ---
 
 # 贷款月供计算
@@ -15,7 +15,7 @@ tools: [calculate-loan-payment]
    - `annualRate`：年利率（单位：百分比，如 3.25 表示 3.25%）
    - `years`：贷款年限（单位：年）
 2. 若用户未提供某项参数，先向用户询问补齐，**不要编造**。
-3. 调用 `calculate-loan-payment` 工具，传入上面三个参数。
+3. 调用 `loan-calculator` 工具，传入上面三个参数。
 4. 用中文清晰汇报：月供、还款总额、总利息，并说明这是**等额本息**计算结果。
 
 ## 参考公式

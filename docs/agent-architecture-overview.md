@@ -121,10 +121,10 @@ executeTool(name, args)
 
 [Skill 加载器](../src/main/infrastructure/skills/skill-catalog.ts)在模块加载时读取 Markdown，从文件头解析 `name`、`description` 和 `tools`。工具名通过 `TOOL_REGISTRY` 关联 TypeScript 实现，正文保存在 `instructions` 中。
 
-| 示例                                                                      | 文件头                            | 运行方式                                                                                                                                                              |
-| ------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [会议纪要](../src/main/infrastructure/skills/builtins/meeting-summary.md) | `tools: []`                       | 激活后把 Markdown 正文交给模型，模型根据用户提供的内容整理会议纪要                                                                                                    |
-| [贷款计算](../src/main/infrastructure/skills/builtins/loan-calculator.md) | `tools: [calculate-loan-payment]` | 激活后提供贷款业务说明和参数定义。模型发出计算请求，主进程执行 [`calculateLoanPayment.handler`](../src/main/infrastructure/skills/builtins/calculate-loan-payment.ts) |
+| 示例                                                                      | 文件头                     | 运行方式                                                                                                                                                     |
+| ------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [会议纪要](../src/main/infrastructure/skills/builtins/meeting-summary.md) | `tools: []`                | 激活后把 Markdown 正文交给模型，模型根据用户提供的内容整理会议纪要                                                                                           |
+| [贷款计算](../src/main/infrastructure/skills/builtins/loan-calculator.md) | `tools: [loan-calculator]` | 激活后提供贷款业务说明和参数定义。模型发出计算请求，主进程执行 [`loanCalculatorTool.handler`](../src/main/infrastructure/skills/builtins/loan-calculator.ts) |
 
 初次请求只给模型看 Skill 的名称和简介，并提供统一入口 `activate-skill`。模型选择 Skill 后，`activateSkill()` 把正文作为工具结果回填，并把专属工具加入本次请求的 `skillTools` 和下一轮的模型工具清单。纯 Markdown Skill 可以只提供操作步骤和输出格式。需要固定算法或本地操作的 Skill 可以在 Markdown 中引用已注册的工具实现。
 
@@ -169,6 +169,6 @@ npm run dev
 1. 在 [`send()`](../src/renderer/src/chat/chat-controller.ts) 看输入文本和会话 ID，在 [`ipcMain.handle('chat', ...)`](../src/main/interfaces/ipc/register-ipc-handlers.ts) 验证 IPC 是否收到请求。
 2. 在 [`requestModelTurn()`](../src/main/application/workflows/agent-workflow.ts) 看当前消息和工具清单，对照模型返回的 `content` 与 `toolCalls`。
 3. 用「请调用 `calculator` 计算 6 × 7」验证 MCP 路径。先看 `executeTool()` 里的 `client.callTool()`，再追到 [C++ 的 `handle()`](../src-tool/mcp-cpp/src/protocol/mcp_server.cpp)。页面工具记录和 C++ 终端日志可以相互印证。
-4. 点击桌面应用的「房贷示例」，再发送预填的问题。在 `activateSkill()` 查看技能名和 `skillTools`，接着观察模型是否请求 `calculate-loan-payment`。
+4. 点击桌面应用的「房贷示例」，再发送预填的问题。在 `activateSkill()` 查看技能名和 `skillTools`，接着观察模型是否请求 `loan-calculator`。
 
 如需从目录开始阅读源码，可接着看[工程结构与运行链路](architecture.md)。

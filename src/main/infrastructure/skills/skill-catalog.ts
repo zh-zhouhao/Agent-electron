@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { readFileSync, readdirSync, existsSync } from 'fs'
 import { join } from 'path'
 import type { MiniTool } from '../mcp/protocol/types'
-import { calculateLoanPayment } from './builtins/calculate-loan-payment'
+import { loanCalculatorTool } from './builtins/loan-calculator'
 
 // Node 示例通过此判断回退到源码技能目录。
 const electronApp = typeof app === 'object' && app !== null ? app : null
@@ -28,7 +28,9 @@ export interface Skill {
  * 年限，Agent 调用已注册的 handler，按固定公式和舍入规则计算。
  */
 const TOOL_REGISTRY: Record<string, MiniTool> = {
-  [calculateLoanPayment.name]: calculateLoanPayment
+  [loanCalculatorTool.name]: loanCalculatorTool,
+  // 兼容自定义 Skill 中已有的工具名和操作说明。
+  'calculate-loan-payment': { ...loanCalculatorTool, name: 'calculate-loan-payment' }
 }
 
 /** 技能目录。支持环境变量覆盖，安装版默认从随包发布的资源读取。 */

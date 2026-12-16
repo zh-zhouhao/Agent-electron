@@ -1,8 +1,8 @@
 import type { MiniTool } from '../../mcp/protocol/types'
 
 /** 等额本息计算工具，由 loan-calculator.md 通过工具名引用。 */
-export const calculateLoanPayment: MiniTool = {
-  name: 'calculate-loan-payment',
+export const loanCalculatorTool: MiniTool = {
+  name: 'loan-calculator',
   description: '按等额本息方式计算贷款月供、总利息、还款总额',
   inputSchema: {
     type: 'object',

@@ -41,6 +41,7 @@ function launch() {
 function mockModel() {
   let cancelled = false
   const hits = []
+  const calculators = []
   const server = http.createServer(async (req, res) => {
     if (req.url !== '/chat/completions' || req.headers.authorization !== 'Bearer test-only') {
       res.writeHead(400).end()
@@ -49,7 +50,9 @@ function mockModel() {
     let body = ''
     req.setEncoding('utf8')
     for await (const chunk of req) body += chunk
-    const question = JSON.parse(body).messages.at(-1).content
+    const request = JSON.parse(body)
+    const question = request.messages.at(-1).content
+    calculators.push(request.tools?.some((tool) => tool.function.name === 'calculator') ?? false)
     const hit = question.includes(fact) && question.includes(filename)
     hits.push(hit)
     res.writeHead(200, { 'Content-Type': 'text/event-stream' })
@@ -72,7 +75,7 @@ function mockModel() {
     emit('', 'stop')
     res.end('data: [DONE]\n\n')
   })
-  return { server, hits, cancelled: () => cancelled }
+  return { server, hits, calculators, cancelled: () => cancelled }
 }
 
 // 3. 在渲染进程内操作真实页面，等待可观察的状态变化，不依赖模型或磁盘耗时。
@@ -248,6 +251,17 @@ async function run() {
   await window.webContents.executeJavaScript(`(${testPage.toString()})()`)
   // 仅两轮检索问答和一次取消测试会访问模型。/clear 与会话管理都应在本地完成。
   assert.deepEqual(model.hits, [true, false, false], '模型调用次数或文档召回结果不符')
+  // 5. 测试场景未设置任何 MCP 覆盖项，默认构建产物应由 Python 从项目根目录找到。
+  const native = process.platform === 'win32' ? 'mcp-server.exe' : 'mcp-server'
+  const hasNative = [
+    join(root, 'native', 'mcp-server', 'build', 'exe', 'mcp-server', native),
+    join(root, '.packaging', 'native', native)
+  ].some((path) => fs.statSync(path, { throwIfNoEntry: false })?.isFile())
+  assert.deepEqual(
+    model.calculators,
+    [hasNative, hasNative, hasNative],
+    'Python 发现的本地工具应与开发目录中的构建产物一致'
+  )
   assert.ok(fs.existsSync(documentPath), '知识库删除不应移除原始文件')
   for (let i = 0; !model.cancelled() && i < 100; i++) {
     await new Promise((resolve) => setTimeout(resolve, 50))

@@ -77,6 +77,8 @@ npm run dev
 | `DEEPSEEK_MODEL`                                    | 默认 `deepseek-flash`。服务必须支持流式函数调用和 DeepSeek 非思考模式     |
 | `AGENT_REFLECTION`                                  | 默认开启，设为 `false` 或 `0` 可跳过额外的反思模型调用                    |
 | `MCP_CPP_EXE`                                       | 开发时覆盖 `mcpCppExe`。安装版优先使用随包的 C++ 服务                     |
+| `MCP_CPP_PROJECT_DIR`                               | 指定开发和构建时的 C++ 工程目录。默认使用 `native/mcp-server/`            |
+| `MCP_SERVER_PATH`                                   | 单独运行 Python Agent 时可用此项指定本地 MCP 可执行文件的绝对路径         |
 | `MCP_FILES_ROOT`                                    | 默认 `userData/mcp-files`，聊天文件工具仅操作该目录，读写单次最多 1 MiB   |
 | `MCP_REMOTE_URL` / `MCP_REMOTE_TOKEN`               | 远程 Mini MCP 的完整 POST 地址与可选 Bearer 凭据                          |
 | `SKILLS_DIR`                                        | 受信任技能说明目录，设置后替代内置目录。不要指向上传目录                  |

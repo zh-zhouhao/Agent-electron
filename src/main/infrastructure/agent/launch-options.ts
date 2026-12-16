@@ -2,7 +2,6 @@ import { app } from 'electron'
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { appConfig } from '../config/app-config'
-import { resolveMcpServer } from '../config/mcp-server-path'
 
 interface LaunchOptions {
   executable: string
@@ -46,6 +45,12 @@ function childEnvironment(): NodeJS.ProcessEnv {
   )
 }
 
+/** 在启动子进程前展开相对配置路径，保留它们相对于桌面客户端工作目录的含义。 */
+function absoluteOverride(value: string | undefined): string {
+  const path = value?.trim()
+  return path ? resolve(path) : ''
+}
+
 /** 开发时运行 uv 创建的解释器，安装版使用随包分发的独立程序。 */
 export function agentLaunchOptions(): LaunchOptions {
   // 1. 根据主程序位置定位资源。使用绝对路径，使快捷方式的启动目录不影响加载。
@@ -61,8 +66,8 @@ export function agentLaunchOptions(): LaunchOptions {
     )
   }
 
-  // 2. 交给统一的路径解析器查找本地工具服务。
-  const server = resolveMcpServer(root, app.isPackaged)
+  // 2. 只传递宿主目录与覆盖配置，本地 MCP 的候选路径和查找顺序由 Python 决定。
+  const agentRoot = app.isPackaged ? { AGENT_RESOURCES_DIR: root } : { AGENT_PROJECT_DIR: root }
 
   // 3. 密钥不写入命令行。用户数据放在可写目录，安装目录只存程序和随包资源。
   const dataDir = app.getPath('userData')
@@ -72,11 +77,14 @@ export function agentLaunchOptions(): LaunchOptions {
     cwd,
     env: {
       ...childEnvironment(),
+      ...agentRoot,
       PYTHONUTF8: '1',
       AGENT_DATA_DIR: dataDir,
       DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY?.trim() || appConfig.deepseekApiKey.trim(),
       SKILLS_DIR: resolve(process.env.SKILLS_DIR || join(app.isPackaged ? root : cwd, 'skills')),
-      MCP_SERVER_PATH: server ?? '',
+      MCP_CPP_EXE: absoluteOverride(process.env.MCP_CPP_EXE),
+      MCP_CPP_CONFIG_EXE: absoluteOverride(appConfig.mcpCppExe),
+      MCP_CPP_PROJECT_DIR: absoluteOverride(process.env.MCP_CPP_PROJECT_DIR),
       MCP_FILES_ROOT: resolve(process.env.MCP_FILES_ROOT || join(dataDir, 'mcp-files'))
     }
   }

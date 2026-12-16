@@ -11,6 +11,7 @@ import pytest
 
 from desktop_agent.tools import ToolHub
 from desktop_agent.tools.mcp import client
+from desktop_agent.tools.mcp.server_path import resolve_mcp_server
 from desktop_agent.tools.mcp.transports import StdioTransport, ToolError, TransientError
 from desktop_agent.tools.mcp.workspace import file_arguments
 
@@ -21,7 +22,17 @@ LOAN = {"principal": 2000000, "annualRate": 3.25, "years": 30}
 @pytest.fixture(autouse=True)
 def isolated_configuration(monkeypatch, tmp_path):
     """单元测试不连接用户配置的服务，也不触碰其真实文件目录。"""
-    for key in ("MCP_SERVER_PATH", "MCP_REMOTE_URL", "MCP_REMOTE_TOKEN", "SKILLS_DIR"):
+    for key in (
+        "AGENT_PROJECT_DIR",
+        "AGENT_RESOURCES_DIR",
+        "MCP_SERVER_PATH",
+        "MCP_CPP_EXE",
+        "MCP_CPP_CONFIG_EXE",
+        "MCP_CPP_PROJECT_DIR",
+        "MCP_REMOTE_URL",
+        "MCP_REMOTE_TOKEN",
+        "SKILLS_DIR",
+    ):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("MCP_FILES_ROOT", str(tmp_path / "workspace"))
 
@@ -32,6 +43,45 @@ def call(tool, **args):
 
 def names(session):
     return [schema["function"]["name"] for schema in session.schemas]
+
+
+def test_packaged_mcp_prefers_bundled_server_and_falls_back_to_overrides(tmp_path):
+    name = "mcp-server.exe" if os.name == "nt" else "mcp-server"
+    bundled = tmp_path / "resources" / "native" / name
+    bundled.parent.mkdir(parents=True)
+    bundled.touch()
+    override = tmp_path / "external.exe"
+    override.touch()
+    env = {"AGENT_RESOURCES_DIR": str(bundled.parents[1]), "MCP_CPP_EXE": str(override)}
+
+    assert resolve_mcp_server(env) == bundled
+    bundled.unlink()
+    assert resolve_mcp_server(env) == override
+
+
+def test_development_mcp_checks_config_build_and_staging_in_order(tmp_path):
+    name = "mcp-server.exe" if os.name == "nt" else "mcp-server"
+    cpp_project = tmp_path / "external-project"
+    built = cpp_project / "build" / "exe" / "mcp-server" / name
+    staged = tmp_path / ".packaging" / "native" / name
+    configured = tmp_path / "configured.exe"
+    for path in (built, staged, configured):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    env = {
+        "AGENT_PROJECT_DIR": str(tmp_path),
+        "MCP_CPP_PROJECT_DIR": str(cpp_project),
+        "MCP_CPP_EXE": str(tmp_path / "missing.exe"),
+        "MCP_CPP_CONFIG_EXE": str(configured),
+    }
+
+    assert resolve_mcp_server(env) == configured
+    configured.unlink()
+    assert resolve_mcp_server(env) == built
+    built.unlink()
+    assert resolve_mcp_server(env) == staged
+    staged.unlink()
+    assert resolve_mcp_server(env) is None
 
 
 async def test_skill_isolation_and_activation_order():

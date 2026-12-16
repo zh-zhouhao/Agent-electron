@@ -95,15 +95,21 @@ async def test_sidecar(tmp_path):
     # 1. 常规测试走源码。打包时切换到解包目录，验证没有依赖开发机解释器和源码。
     resources = os.getenv("TEST_AGENT_RESOURCES")
     if resources:
-        root = Path(resources)
+        root = Path(resources).resolve()
         command = [str(root / "agent" / f"desktop-agent{SUFFIX}")]
         native = root / "native" / f"mcp-server{SUFFIX}"
         assert native.is_file()
         skills = root / "skills"
+        location = {"AGENT_RESOURCES_DIR": str(root)}
     else:
         command = [sys.executable, "-m", "desktop_agent"]
-        native = ROOT.parent / ".packaging" / "native" / f"mcp-server{SUFFIX}"
+        root = ROOT.parent
+        name = f"mcp-server{SUFFIX}"
+        native = root / "native" / "mcp-server" / "build" / "exe" / "mcp-server" / name
+        if not native.is_file():
+            native = root / ".packaging" / "native" / name
         skills = ROOT / "skills"
+        location = {"AGENT_PROJECT_DIR": str(root)}
 
     model = FakeModel(native.is_file())
     async with await asyncio.start_server(model.handle, "127.0.0.1", 0) as server:
@@ -111,11 +117,11 @@ async def test_sidecar(tmp_path):
         keep = {"PATH", "TEMP", "TMP", "SYSTEMROOT", "WINDIR", "HOME", "USERPROFILE"}
         env = {key: value for key, value in os.environ.items() if key.upper() in keep}
         env.update(
+            **location,
             AGENT_DATA_DIR=str(tmp_path),
             SKILLS_DIR=str(skills),
             DEEPSEEK_API_KEY="test-only",
             DEEPSEEK_BASE_URL=f"http://127.0.0.1:{port}",
-            MCP_SERVER_PATH=str(native),
             MCP_FILES_ROOT=str(tmp_path / "files"),
             NO_PROXY="localhost,127.0.0.1",
         )

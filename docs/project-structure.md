@@ -41,7 +41,7 @@ src/
 │   │   └── tasks/                任务互斥、取消信号和状态快照
 │   └── infrastructure/
 │       ├── agent/                启动 Python、传输请求和事件
-│       ├── config/               读取配置、定位 C++ 工具
+│       ├── config/               读取桌面客户端配置
 │       ├── filesystem/           读取 Markdown 并检查大小、编码
 │       └── persistence/          读写 chat-sessions.json
 ├── preload/                      显式开放 window.api，隔离原始 Electron 对象

@@ -39,7 +39,8 @@ sequenceDiagram
 
 ```text
 Electron · ChatService.askAgent → AgentProcess.chat → request
-├─ 首次启动 · agentLaunchOptions → resolveMcpServer → 设置 MCP_SERVER_PATH
+├─ 首次启动 · agentLaunchOptions → 传入资源根目录或开发根目录及可选的路径覆盖项
+│  └─ Python · ToolHub.__init__ → resolve_mcp_server → 注册 StdioTransport
 └─ 写入 chat 请求 → Python StdioServer.dispatch
    └─ python/desktop_agent/workflow/graph.py · Agent.run
       ├─ tools/hub.py · ToolHub.open_session
@@ -92,6 +93,8 @@ C++ 将第二条消息的响应写回标准输出。
 两条 stdio 链路都有自己的 stdin、stdout 与消息格式。C++ 只需要理解 JSON-RPC。它不处理聊天历史、模型密钥或 Skill 目录。
 
 ## 4. 调试、扩展与可靠性
+
+Electron 通过 `AGENT_RESOURCES_DIR` 或 `AGENT_PROJECT_DIR` 交给 Python 当前运行方式的根目录。[server_path.py](../python/desktop_agent/tools/mcp/server_path.py) 负责候选路径的优先级。安装版先查资源目录下的 `native/`，开发版先查配置的路径，再查 C++ 构建目录与 `.packaging/native/`。单独启动 Python 时也可以用 `MCP_SERVER_PATH` 指定可执行文件的绝对路径。
 
 1. 先用 `npm run native:build` 生成 C++ 程序。进入聊天后看“发现的基础工具”是否包含 `calculator`。只有模型返回对应调用时，才会执行 `_execute_one`。
 2. 在 [client.py](../python/desktop_agent/tools/mcp/client.py) 的 `discover` 查看工具描述，在 [transports.py](../python/desktop_agent/tools/mcp/transports.py) 查看发出的 JSON 行。使用 C++ 调试器附加到 `mcp-server.exe`，在 `Server::callTool` 打断点。

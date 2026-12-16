@@ -15,7 +15,12 @@ from desktop_agent.workflow.nodes import MAX_ROUNDS
 @pytest.fixture
 async def agent(tmp_path, monkeypatch):
     for key in (
+        "AGENT_PROJECT_DIR",
+        "AGENT_RESOURCES_DIR",
         "MCP_SERVER_PATH",
+        "MCP_CPP_EXE",
+        "MCP_CPP_CONFIG_EXE",
+        "MCP_CPP_PROJECT_DIR",
         "MCP_REMOTE_URL",
         "KNOWLEDGE_API_URL",
         "SKILLS_DIR",

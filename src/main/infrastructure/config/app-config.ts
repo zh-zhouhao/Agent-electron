@@ -2,10 +2,6 @@ import { app } from 'electron'
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
 
-// 独立 Node 联调脚本通过 require('electron') 时不会创建 Electron app 对象。
-// 保留类型导入边界，并在运行时把该场景转换为普通 Node 配置读取。
-const electronApp = typeof app === 'object' && app !== null ? app : null
-
 export interface AppConfig {
   mcpCppExe: string
   deepseekApiKey: string
@@ -25,14 +21,11 @@ const LOCAL_CONFIG_FILE = 'app.config.local.json'
  */
 function configRoots(): string[] {
   // 1. Electron 正常启动后使用 userData，保证安装版配置可写且按用户隔离。
-  // 2. 独立运行 mcp:cpp 等联调脚本时，从项目目录读取配置。
-  // 3. 继续按默认配置、打包资源和开发目录的顺序查找，主程序行为保持不变。
-  const userDataRoot = electronApp?.getPath('userData') ?? process.cwd()
-  const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath
-  const roots = [resolve(userDataRoot, 'config')]
+  const roots = [resolve(app.getPath('userData'), 'config')]
 
-  if (electronApp?.isPackaged) {
-    if (resourcesPath) roots.push(resolve(resourcesPath, 'config'))
+  // 2. 优先读用户目录，其次从当前运行方式对应的资源目录查找。
+  if (app.isPackaged) {
+    roots.push(resolve(process.resourcesPath, 'config'))
     // electron-vite 主进程产物位于 app.asar/out/main，向上两级是 app.asar。
     roots.push(resolve(__dirname, '../../config'))
   } else {

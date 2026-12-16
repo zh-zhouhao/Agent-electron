@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .mcp.client import McpClient
+from .mcp.server_path import resolve_mcp_server
 from .mcp.transports import HttpTransport, StdioTransport, ToolError
 from .mcp.workspace import prepare_workspace
 from .session import ToolSession
@@ -21,14 +22,17 @@ class ToolHub:
         self._slots = asyncio.Semaphore(4)
 
         # 2. 本地 C++ 服务按需启动。即使可执行文件缺失，普通问答和 Skill 仍能工作。
-        executable = os.getenv("MCP_SERVER_PATH", "").strip()
-        if executable and Path(executable).is_file():
+        executable = resolve_mcp_server(os.environ)
+        if executable is not None:
             root = prepare_workspace(os.getenv("MCP_FILES_ROOT", "").strip())
             if not root:
                 self._warnings.append("未配置可用的 MCP_FILES_ROOT，已关闭本地文件工具")
-            transport = StdioTransport(Path(executable).resolve(), root)
+            transport = StdioTransport(executable, root)
             self._clients["本地"] = McpClient(transport, local=True, workspace=root)
-        elif executable:
+        elif any(
+            os.getenv(key, "").strip()
+            for key in ("MCP_SERVER_PATH", "MCP_CPP_EXE", "MCP_CPP_CONFIG_EXE")
+        ):
             self._warnings.append("未找到本地 MCP Server，本轮跳过本地 MCP 工具")
 
         # 3. 服务端接口可单独部署，也可以与 C++ 同时启用。

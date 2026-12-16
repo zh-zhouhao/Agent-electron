@@ -93,7 +93,9 @@ async function testPage() {
     }
   }
   const send = (text) => {
-    find('#chatInput').value = text
+    const input = find('#chatInput')
+    input.value = text
+    input.dispatchEvent(new Event('input', { bubbles: true }))
     click('#chatSend')
   }
   const ready = () => !find('#chatInput').disabled && find('.session-chip-active')
@@ -110,7 +112,53 @@ async function testPage() {
     if (name in window.api) throw new Error(`生产窗口仍暴露教学接口 window.api.${name}`)
   }
   await wait('初始化会话', ready)
+  const inputStyle = getComputedStyle(find('#chatInput'))
+  const sendIcons = [...find('#chatSend').children].map((item) => getComputedStyle(item).display)
+  if (
+    inputStyle.resize !== 'none' ||
+    inputStyle.outlineStyle !== 'none' ||
+    sendIcons.join(',') !== 'block,none'
+  ) {
+    throw new Error(`输入区样式异常：${inputStyle.outlineStyle}/${inputStyle.resize}/${sendIcons}`)
+  }
   const [firstSession] = await window.api.listSessions()
+
+  // 3.1.1 宽窗口采用左侧聊天、右侧会话栏；空会话只显示欢迎区和编辑框。
+  const workspaceRect = find('#workspace').getBoundingClientRect()
+  const sidebarRect = find('#sidebar').getBoundingClientRect()
+  if (
+    !find('#chatStage').classList.contains('is-empty') ||
+    getComputedStyle(find('.welcome')).display === 'none'
+  ) {
+    throw new Error('空会话应显示欢迎区')
+  }
+  if (
+    sidebarRect.left < workspaceRect.right - 1 ||
+    Math.abs(sidebarRect.right - window.innerWidth) > 1
+  ) {
+    throw new Error('宽窗口的会话列表没有靠右排列')
+  }
+
+  // 快捷示例只填充编辑框，不自动发送；Shift+Enter 也不能触发请求。
+  click('#chatToolExample')
+  if (!find('#chatInput').value.includes('calculator') || find('#chatMessages').children.length) {
+    throw new Error('快捷示例应只填入编辑框')
+  }
+  find('#chatInput').dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true })
+  )
+  find('#chatInput').value = ''
+  find('#chatInput').dispatchEvent(new Event('input', { bubbles: true }))
+
+  // 主题和快捷操作面板仅影响本机界面，不产生消息。
+  const initialTheme = document.documentElement.dataset.theme
+  click('#theme')
+  if (document.documentElement.dataset.theme === initialTheme) throw new Error('主题切换未生效')
+  click('#theme')
+  if (document.documentElement.dataset.theme !== initialTheme) throw new Error('主题没有恢复')
+  click('#quickActions')
+  if (!find('#actionsDialog').open) throw new Error('快捷操作面板未打开')
+  click('#actionsClose')
 
   // 3.2 第一次取消，之后重复导入同一份中文文件，列表中应恰好只有一份。
   click('#knowledgeOpen')
@@ -156,6 +204,27 @@ async function testPage() {
   if (firstHistory.length !== 2 || firstHistory[1].content !== '**17 天**') {
     throw new Error('首个会话没有保存完整的 Markdown 回复')
   }
+  // 少量消息不应让聊天区产生滚动条；大量内容只在消息视口滚动，页面本身保持固定。
+  const chatScroll = find('#chatScroll')
+  if (chatScroll.scrollHeight > chatScroll.clientHeight + 1) {
+    throw new Error('少量消息不应产生聊天滚动条')
+  }
+  const fillers = []
+  for (let i = 0; i < 24; i++) {
+    const filler = document.createElement('div')
+    filler.className = 'chat-msg chat-msg-assistant'
+    filler.textContent = `布局验证消息 ${i + 1}`
+    filler.style.minHeight = '80px'
+    fillers.push(filler)
+    find('#chatMessages').append(filler)
+  }
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  if (chatScroll.scrollHeight <= chatScroll.clientHeight)
+    throw new Error('长消息列表没有启用内部滚动')
+  if (find('#app').scrollHeight > find('#app').clientHeight + 1) {
+    throw new Error('聊天内容不应撑开应用外层')
+  }
+  for (const filler of fillers) filler.remove()
 
   // 3.3 删除后新建会话，避免历史答复干扰对索引删除的验证。
   click('#knowledgeOpen')
@@ -188,20 +257,54 @@ async function testPage() {
 
   // 3.5 /clear 是本地命令。当前会话清空，首个会话仍应能恢复原始历史。
   send('/clear')
-  await wait('执行 /clear', () => ready() && find('#chatMessages').textContent.includes('已清空'))
+  await wait(
+    '执行 /clear',
+    () => ready() && !find('#notice').hidden && find('#notice').textContent.includes('已清空')
+  )
   await expectEmptySession(session.id)
   const preserved = await window.api.getSessionMessages(firstSession.id)
   if (JSON.stringify(preserved) !== JSON.stringify(firstHistory)) {
     throw new Error('/clear 影响了其他会话的历史')
   }
 
-  // 3.6 切回首个会话，删除刚清空的会话。点击清空后页面应只剩一个空会话。
+  // 3.6 通过会话菜单搜索、删除和清空。所有管理动作先确认，再落盘。
   click('.session-chip:not(.session-chip-active)')
   await wait(
     '恢复历史回复',
     () => ready() && find('.chat-msg-assistant strong')?.textContent === '17 天'
   )
-  await window.api.deleteSession(session.id)
+  const search = find('#sessionSearch')
+  search.value = '不会命中的标题'
+  search.dispatchEvent(new Event('input', { bubbles: true }))
+  if (
+    find('#chatSessions').querySelectorAll('.session-row:not([hidden])').length !== 0 ||
+    find('#sessionsEmpty').hidden
+  ) {
+    throw new Error('会话搜索没有正确过滤列表')
+  }
+  search.value = ''
+  search.dispatchEvent(new Event('input', { bubbles: true }))
+
+  const otherRow = find(`[data-session-id="${session.id}"].session-row`)
+  const moreButton = otherRow.querySelector('.session-more')
+  moreButton.click()
+  if (!find('#sessionMenu').matches(':popover-open')) throw new Error('会话操作菜单没有打开')
+  const menuRect = find('#sessionMenu').getBoundingClientRect()
+  const moreRect = moreButton.getBoundingClientRect()
+  if (
+    menuRect.width === 0 ||
+    menuRect.left < 0 ||
+    menuRect.right > window.innerWidth ||
+    Math.abs(menuRect.right - moreRect.right) > 1
+  ) {
+    throw new Error('会话操作菜单超出窗口或没有贴近触发按钮')
+  }
+  click('#chatDelete')
+  if (!find('#sessionConfirmDialog').open || !find('#confirmTitle').textContent.includes('删除')) {
+    throw new Error('删除会话前没有显示确认框')
+  }
+  click('#sessionConfirm')
+  await wait('删除其他会话', () => ready() && !find(`[data-session-id="${session.id}"]`))
   const remaining = await window.api.listSessions()
   if (
     remaining.length !== 1 ||
@@ -210,10 +313,98 @@ async function testPage() {
   ) {
     throw new Error('删除会话后列表异常，或影响了保留会话的消息')
   }
+
+  // 删除当前会话后自动打开最近一条；列表为空时控制器会补建会话。
+  click('#chatNew')
+  await wait(
+    '新建待删除会话',
+    () => ready() && find('.session-chip-active')?.dataset.sessionId !== firstSession.id
+  )
+  const createdId = find('.session-chip-active').dataset.sessionId
+  click('.session-chip-active + .session-more')
+  click('#chatDelete')
+  click('#sessionConfirm')
+  await wait(
+    '删除当前会话',
+    () => ready() && find('.session-chip-active')?.dataset.sessionId === firstSession.id
+  )
+  if (find(`[data-session-id="${createdId}"]`)) throw new Error('页面仍显示已删除的当前会话')
+
+  click('.session-chip-active + .session-more')
   click('#chatClear')
+  if (!find('#sessionConfirmDialog').open || !find('#confirmTitle').textContent.includes('清空')) {
+    throw new Error('清空会话前没有显示确认框')
+  }
+  click('#sessionConfirm')
   await wait('清空会话', () => ready() && !find('#chatMessages').children.length)
   await expectEmptySession(firstSession.id)
   if (find('#chatSessions').children.length !== 1) throw new Error('页面仍显示已删除的会话')
+}
+
+// 窄窗口复用一个响应式测试页面：右栏变为抽屉，主内容仍不能横向溢出。
+async function testResponsivePage() {
+  const find = (selector) => document.querySelector(selector)
+  const wait = async (description, predicate) => {
+    const deadline = Date.now() + 10_000
+    while (!predicate()) {
+      if (Date.now() > deadline) throw new Error(`${description}超时`)
+      await new Promise((resolve) => setTimeout(resolve, 30))
+    }
+  }
+  await wait(
+    '切换窄窗口',
+    () => window.matchMedia('(max-width: 840px)').matches && find('#sidebar').hidden
+  )
+  if (!find('#sidebar').hidden) throw new Error('窄窗口初始应隐藏侧栏抽屉')
+  if (find('#workspace').inert) throw new Error('抽屉关闭时主内容不应被禁用')
+  find('#showSessions').click()
+  if (find('#sidebar').hidden || find('#sidebarShade').hidden || !find('#workspace').inert) {
+    throw new Error('打开抽屉后遮罩或交互隔离没有生效')
+  }
+  const drawerRect = find('#sidebar').getBoundingClientRect()
+  if (
+    getComputedStyle(find('#sidebar')).position !== 'fixed' ||
+    Math.abs(drawerRect.right - window.innerWidth) > 1 ||
+    drawerRect.width > window.innerWidth * 0.88 + 1
+  ) {
+    throw new Error('窄窗口抽屉的位置或宽度不符合布局')
+  }
+  if (!document.activeElement?.closest('#sidebar'))
+    throw new Error('打开抽屉后焦点没有进入会话列表')
+  find('#hideSessions').click()
+  if (!find('#sidebar').hidden || !find('#sidebarShade').hidden) {
+    throw new Error('关闭抽屉后侧栏或遮罩仍然可见')
+  }
+  if (find('#workspace').inert) throw new Error('关闭抽屉后主内容仍不可交互')
+  if (document.documentElement.scrollWidth > window.innerWidth + 1) {
+    throw new Error('窄窗口存在横向溢出')
+  }
+}
+
+async function testMinimumPage() {
+  const find = (selector) => document.querySelector(selector)
+  const deadline = Date.now() + 10_000
+  while (window.innerWidth > 461 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 30))
+  }
+  if (window.innerWidth > 461) throw new Error('窗口没有缩小到最小宽度')
+  for (const selector of [
+    '#chatLoanExample',
+    '#chatToolExample',
+    '#knowledgeOpen',
+    '#showSessions',
+    '.welcome',
+    '#chatInput',
+    '#chatSend'
+  ]) {
+    const rect = find(selector).getBoundingClientRect()
+    if (rect.width <= 0 || rect.left < 0 || rect.right > window.innerWidth + 1) {
+      throw new Error(`最小窗口下 ${selector} 超出可视范围`)
+    }
+  }
+  if (document.documentElement.scrollWidth > window.innerWidth + 1) {
+    throw new Error('最小窗口存在横向溢出')
+  }
 }
 
 // 4. 隔离 userData、配置和文档后，在真实应用启动前注入测试地址。
@@ -249,6 +440,12 @@ async function run() {
   window.webContents.setBackgroundThrottling(false)
   await once(window.webContents, 'did-finish-load')
   await window.webContents.executeJavaScript(`(${testPage.toString()})()`)
+  window.setSize(720, 620)
+  await window.webContents.executeJavaScript(`(${testResponsivePage.toString()})()`)
+  window.setSize(460, 480)
+  await window.webContents.executeJavaScript(`(${testMinimumPage.toString()})()`)
+  window.setSize(1160, 790)
+  await new Promise((resolve) => setTimeout(resolve, 100))
   // 仅两轮检索问答和一次取消测试会访问模型。/clear 与会话管理都应在本地完成。
   assert.deepEqual(model.hits, [true, false, false], '模型调用次数或文档召回结果不符')
   // 5. 测试场景未设置任何 MCP 覆盖项，默认构建产物应由 Python 从项目根目录找到。
@@ -268,7 +465,9 @@ async function run() {
   }
   assert.ok(model.cancelled(), '模型连接仍在运行')
   model.server.close()
-  console.log('[desktop] 窗口接口、上传、检索、删除、流式回复、停止、清空和会话隔离验证通过')
+  console.log(
+    '[desktop] 窗口接口、上传、检索、删除、流式回复、停止、会话管理、滚动布局和窄屏抽屉验证通过'
+  )
   app.quit()
 }
 

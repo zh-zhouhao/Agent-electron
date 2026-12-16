@@ -1,12 +1,145 @@
-# Electron Learning · 本地 Agent
+<div align="center">
+  <img src="./resources/icon.png" alt="Agent Desk" width="76" />
+  <h1>Agent Desk</h1>
+  <p><strong>基于 Electron、Python LangGraph 与 C++ MCP 的本地 Agent 桌面工作台</strong></p>
+  <p>从用户提问到流式回答，完整呈现模型、工具、Skill、MCP 与 RAG 的协作过程。</p>
+  <p>
+    <img
+      src="https://img.shields.io/badge/Electron-45-242424?style=flat-square&logo=electron&logoColor=9FEAF9"
+      alt="Electron 45"
+    />
+    <img
+      src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white"
+      alt="TypeScript 5.9"
+    />
+    <img
+      src="https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white"
+      alt="Python 3.13"
+    />
+    <img
+      src="https://img.shields.io/badge/LangGraph-Agent-176B52?style=flat-square"
+      alt="LangGraph Agent"
+    />
+    <img
+      src="https://img.shields.io/badge/MCP-stdio-32363A?style=flat-square"
+      alt="MCP stdio"
+    />
+    <img
+      src="https://img.shields.io/badge/RAG-Markdown-0F766E?style=flat-square"
+      alt="Markdown RAG"
+    />
+  </p>
+</div>
 
-这个工程用一个可运行的桌面聊天应用演示 Agent 开发。Electron 和 TypeScript 负责窗口、会话、任务与停止按钮，Python 用 LangGraph 编排多轮工作流，通过 LangChain 调用 DeepSeek。C++ 提供本机 MCP 工具。
+<p align="center">
+  <img
+    src="./docs/assets/screenshots/workspace-light.png"
+    alt="Agent Desk 桌面工作台：顶部快捷示例、居中输入区与右侧会话列表"
+    width="100%"
+  />
+</p>
 
-**建议先试一次知识库问答，再沿调用链读代码。** 点击「知识库」即可上传 Markdown。默认使用本地 SQLite 和 sqlite-vec，配置地址后可接入共享知识库服务。管理本地文档无需模型密钥，生成回答需要可用的模型服务。
+<p align="center">
+  <sub>现代化的 Agent 桌面工作台 · 快捷示例 · 会话管理 · 知识库 · 深浅主题</sub>
+</p>
 
-## 在 Windows 开发环境启动
+## 项目定位
 
-准备 Node.js 22.12 以上版本、npm、uv，构建本地 C++ 工具还需要 CMake 和 Visual Studio 2022 的 C++ 工作负载。在仓库根目录执行以下命令。
+Agent Desk 是一个可以直接运行、便于调试、适合继续扩展的本地 Agent 工程。它覆盖一条完整链路：用户在 Electron 窗口发送问题，主进程创建可取消任务，Python 子进程通过 LangGraph 编排工作流，LangChain 连接大模型，Skill 与工具提供确定性能力，C++ MCP Server 通过 stdio 提供本机工具，知识库则为回答补充可追溯的 Markdown 上下文。
+
+工程同时包含客户端工作台、Agent Runtime、MCP 工具服务、知识库与共享服务、打包配置、调用链文档和端到端测试。
+
+## 核心能力
+
+| 模块             | 已实现能力                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| 桌面前端         | 左侧聊天工作区、右侧会话列表、快捷示例、知识库入口、主动画、深浅主题与窄屏抽屉                   |
+| 会话交互         | 新建、切换、搜索、删除、清空、草稿保留、`/clear`、Markdown 回复、答案复制与执行过程折叠          |
+| 流式任务         | 分片渲染、步骤事件、停止生成、任务状态、超时控制、请求隔离与迟到事件处理                         |
+| Agent 编排       | Python LangGraph 工作流，包含检索、模型决策、工具执行、反思、最终生成和轮数上限                  |
+| Function Calling | 本地函数工具与 Skill 专属工具，按模型返回的工具参数执行，并按调用 ID 配对结果                    |
+| Skill 系统       | Markdown 操作说明、按需激活、纯指令 Skill 与 Python 函数型 Skill，支持受信任目录扩展             |
+| MCP 集成         | Python MCP Client 发现并调用 C++ MCP Server 工具，跨进程通信采用 JSON Lines over stdio           |
+| 知识库与 RAG     | 页面直接上传 Markdown，自动切片、建立 SQLite 与 sqlite-vec 索引，提问时召回来源片段              |
+| 服务化扩展       | 可切换本机知识库或远程知识服务，支持共享知识 API、服务端索引与远程检索                           |
+| 工程质量         | TypeScript 分层、Python 包组织、统一错误边界、自动化测试、联合调试配置、原生构建与桌面安装包配置 |
+
+一次完整请求会依次经过以下阶段：
+
+```text
+用户提问 → Electron Renderer → Preload → Main Process → Python stdio
+        → LangGraph 工作流 → 模型 / Skill / MCP / RAG → 流式事件 → 会话持久化
+```
+
+## 界面展示
+
+### Agent 对话与过程追踪
+
+回答正文与工具执行过程分层展示。用户可以展开步骤查看 Skill 激活、工具调用和知识库来源，输入区支持自动增高与流式停止。
+
+![Agent 回答、可展开执行过程与右侧会话列表](./docs/assets/screenshots/agent-conversation.png)
+
+### 深色主题
+
+浅色与深色主题共享同一套语义变量，切换结果保存在本机。
+
+![Agent Desk 深色主题](./docs/assets/screenshots/workspace-dark.png)
+
+## 技术架构
+
+```mermaid
+flowchart LR
+    subgraph Desktop["Electron 桌面端"]
+        UI["Renderer<br/>TypeScript UI"]
+        Preload["Preload<br/>受控 API"]
+        Main["Main Process<br/>IPC · Session · Task"]
+        UI --> Preload --> Main
+    end
+
+    subgraph Runtime["Python Agent Runtime"]
+        Stdio["Stdio Server<br/>JSON Lines"]
+        Graph["LangGraph<br/>Agent Workflow"]
+        Model["LangChain<br/>Model Adapter"]
+        Tools["ToolHub<br/>Skill · Function Calling"]
+        Rag["Knowledge Base<br/>RAG"]
+    end
+
+    subgraph External["外部能力"]
+        LLM["DeepSeek / OpenAI-compatible API"]
+        MCP["C++ MCP Server<br/>stdio"]
+        Store["SQLite + sqlite-vec"]
+        Remote["Remote Knowledge Service"]
+    end
+
+    Main <-->|"stdin / stdout"| Stdio
+    Stdio --> Graph
+    Graph --> Model --> LLM
+    Graph --> Tools
+    Tools --> MCP
+    Graph --> Rag
+    Rag --> Store
+    Rag -.->|"可选"| Remote
+```
+
+- **Electron 与 TypeScript** 负责桌面窗口、会话视图、IPC 安全边界、任务状态和用户交互。
+- **Python、LangGraph 与 LangChain** 负责 Agent 状态机、模型调用、流式事件、工具决策和反思。
+- **Skill 与 Function Calling** 负责操作说明和确定性计算，模型决定调用，程序负责执行。
+- **MCP** 让 Agent 通过统一协议连接 C++ 外部工具，工具通信使用 stdio，不开放额外端口。
+- **RAG** 负责 Markdown 文档切片、向量检索、来源回传和本机或远程存储切换。
+
+每个模块的职责、调用内容和调试断点都可以沿文档继续深入。
+
+## 快速开始
+
+### 环境要求
+
+- Node.js 22.12 或更高版本、npm 11
+- uv，用于创建和维护 Python 3.13 环境
+- CMake 与 Visual Studio 2022 C++ 工作负载，用于构建本地 C++ MCP Server
+
+### 启动开发环境
+
+在仓库根目录执行：
 
 ```powershell
 npm ci
@@ -15,65 +148,80 @@ npm run native:build
 npm run dev
 ```
 
-- `agent:sync` 使用 `python/uv.lock` 创建 Python 3.13 虚拟环境。无 C++ 环境时可以暂时跳过 `native:build`，本地 Skill 和文档管理仍可运行。
-- 开发版使用 `config/app.config.local.json` 的 `deepseekApiKey` 或环境变量 `DEEPSEEK_API_KEY`。已有配置可以继续使用。默认模型为 `deepseek-flash`，可用 `DEEPSEEK_MODEL` 覆盖。参见 [DeepSeek 接口文档](https://api-docs.deepseek.com/)。
-- 内置 Skill 随应用发布。可点击「房贷示例」再发送，展开「执行过程」观察技能激活和函数计算。
-- 本地保存文档时，**命中的片段仍会随问题发送给模型**。连接企业服务后，文档和查询也会发送到配置的知识服务。
+没有 C++ 编译环境时，可以暂时跳过 `npm run native:build`。本地 Skill、模型聊天和 Markdown 知识库仍可运行。
 
-## 先跑这几个例子
+### 配置模型
 
-| 操作                                                                              | 观察结果                                                |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| 上传 [访客手册](docs/sample-visitor-guide.md)，提问“青松馆访客需要提前几天预约？” | 执行过程显示文件名，模型可引用手册中的 17 天            |
-| 发送“请调用 calculator 计算 6 × 7”                                                | 本地 MCP 可用时，查看是否执行了 calculator 并返回 42    |
-| 点击「房贷示例」并发送                                                            | 查看 activate-skill、loan-calculator 和反思步骤         |
-| 提问“请整理会议纪要，会议决定周五发布，负责人小陈”                                | meeting-summary 是纯 Markdown Skill，激活后没有专属函数 |
-| 生成期间点击「停止」                                                              | 保留已显示的文字，该轮不加入会话历史                    |
+开发版读取 `config/app.config.local.json` 中的 `deepseekApiKey`，也可以使用环境变量 `DEEPSEEK_API_KEY`。默认模型为 `deepseek-flash`，可通过 `DEEPSEEK_MODEL` 覆盖。模型接口兼容 OpenAI Chat Completions 协议，详细格式见 [DeepSeek 接口文档](https://api-docs.deepseek.com/)。
 
-模型会自行决定是否请求工具。可执行 `npm run agent:test` 查看用固定模型响应复现的分支。
+> [!IMPORTANT]
+> 即使知识库保存在本机，命中的文档片段仍会随问题发送给模型。连接企业知识服务后，文档和检索问题也会发送到配置的服务地址。
 
-## 从哪里开始读
+## 体验这些场景
+
+| 操作                                                           | 可以观察到                                                    |
+| -------------------------------------------------------------- | ------------------------------------------------------------- |
+| 上传 [访客手册](docs/90-sample-visitor-guide.md)，询问预约天数 | 执行过程显示召回来源，最终回答引用手册中的 17 天              |
+| 发送“请调用 calculator 计算 6 × 7”                             | 本地 MCP 可用时，模型请求 `calculator`，程序执行并返回 42     |
+| 点击顶部「房贷计算」并发送                                     | 观察 `activate-skill`、`loan-calculator`、函数计算和反思步骤  |
+| 提问“请整理会议纪要，会议决定周五发布，负责人小陈”             | `meeting-summary` 是纯 Markdown Skill，激活后由模型按说明整理 |
+| 生成期间点击停止按钮                                           | 已显示内容保留在页面，取消的请求不写入会话历史                |
+| 在右侧会话栏新建、搜索、切换、清空或删除会话                   | 草稿和消息按会话隔离，删除与清空操作经过确认                  |
+
+模型会自行决定是否需要工具。需要稳定的 `Activate → Execute → Reflect` 结果时，可以运行 `npm run agent:test` 查看固定模型响应覆盖的全部分支。
+
+## 工程结构
 
 ```text
 electron-app/
-├── src/                       Electron 客户端
-│   ├── main/                  启动装配、IPC、业务用例和基础设施
-│   ├── preload/               窗口可调用的 API
-│   ├── renderer/              聊天与知识库界面
-│   └── shared/                IPC 通道、接口和跨进程数据类型
-├── python/                    同一个 uv 项目
-│   ├── desktop_agent/         本地 Agent、工作流、模型与工具
-│   ├── knowledge_core/        共享文档处理、SQLite 向量索引
-│   ├── knowledge_service/     可独立部署的 FastAPI 知识服务
-│   ├── skills/                随客户端分发的 Markdown 技能
-│   └── tests/                 Python 单元测试与进程联调
-├── native/mcp-server/         C++ MCP 服务和传输基准
-├── config/                    配置模板与本地覆盖
-├── scripts/                   构建、桌面测试与发布验证
-├── tests/main/                桌面应用服务和文件读写测试
-├── examples/                  Electron 线程实验与 MCP 联调示例
-└── docs/                      开发、调用链与部署手册
+├─ src/
+│  ├─ main/                 Electron 主进程、IPC、应用服务、任务与基础设施
+│  ├─ preload/              contextBridge 安全 API 与类型声明
+│  ├─ renderer/             Agent Desk 页面、组件、样式与交互控制器
+│  └─ shared/               主进程、预加载与渲染进程共享的数据契约
+├─ python/
+│  ├─ desktop_agent/        LangGraph 工作流、模型适配、Skill、工具、MCP 与 RAG
+│  ├─ knowledge_core/       Markdown 切片、SQLite 向量索引与检索
+│  ├─ knowledge_service/    可选的共享知识库 HTTP 服务
+│  └─ tests/                Python 单元与集成测试
+├─ native/mcp-server/       C++ MCP Server 与 stdio 工具实现
+├─ scripts/                 原生构建、Agent 打包、安装包验证与桌面端测试
+├─ docs/                    架构、调用链、调试、部署与示例文档
+├─ examples/                独立 Tool、MCP 与 Electron 示例
+└─ resources/               应用图标与随包发布的资源
 ```
 
-跟踪一次提问，建议先看 [页面发送](src/renderer/src/features/chat/chat-controller.ts)，再看 [聊天 IPC](src/main/interfaces/ipc/chat-handlers.ts) 和 [ChatService.send](src/main/application/chat/chat-service.ts)。前者把分片送回窗口，后者控制任务、读取历史、调用 Agent 并保存结果。进入 Python 后继续读 [请求分发](python/desktop_agent/ipc/stdio_server.py)、[LangGraph 路由](python/desktop_agent/workflow/graph.py) 和 [节点实现](python/desktop_agent/workflow/nodes.py)。
+更完整的目录职责见 [工程结构与分层](docs/10-project-structure.md)。
 
-| 目的                                 | 入口                                                          |
-| ------------------------------------ | ------------------------------------------------------------- |
-| 看模块边界和目录分工                 | [工程结构与协作](docs/project-structure.md)                   |
-| 从点击发送跟到 LangGraph             | [Agent 架构与图节点](docs/agent-workflow.md)                  |
-| 了解模型如何激活 Skill 和调度工具    | [工具与 Skill 时序图、调用树](docs/agent-tools-and-skills.md) |
-| 跟踪 Python 如何调用 C++             | [MCP 协议与调用链](docs/agent-to-mcp-server.md)               |
-| 理解 Markdown 分块、向量库、共享缓存 | [知识库与服务协议](docs/knowledge-and-services.md)            |
-| 开发、配置、测试、安装与故障排查     | [部署手册](docs/deployment.md)                                |
-| 运行 Worker 实验，比较主进程与子线程 | [Electron 独立示例](examples/electron/README.md)              |
-| 独立运行 TS/C++ 对比实验             | [MCP 联调示例](examples/README.md)                            |
-
-## 验证和交付
+## 调试与验证
 
 ```powershell
+# ESLint、TypeScript 类型检查、主进程测试和 Python 测试
 npm run verify
+
+# 构建后启动真实 Electron 桌面端集成测试
 npm run test:desktop
-npm run package:win
+
+# 单独运行 Python 静态检查与测试
+npm run agent:check
 ```
 
-`verify` 检查代码和类型，运行主进程与 Python 测试。`test:desktop` 启动隐藏的 Electron 窗口，用临时目录和本机模拟模型完成离线联调。`package:win` 生成 Windows x64 安装包，并在解包目录中联合验证 Python、向量库和 C++。
+桌面端集成测试会使用隔离的用户目录和本地 Mock 模型，覆盖知识库导入、检索、删除、流式回复、取消、会话管理、滚动布局和窄屏抽屉。
+
+Electron 与 Python 支持联合调试。完整步骤、断点和常用命令见 [本地开发、联合调试与测试](docs/70-development-and-debugging.md)。
+
+## 文档导航
+
+| 文档                                                       | 内容                                     |
+| ---------------------------------------------------------- | ---------------------------------------- |
+| [阅读指南](docs/00-reading-guide.md)                       | 推荐阅读顺序与代码入口                   |
+| [工程结构与分层](docs/10-project-structure.md)             | 主要目录、依赖方向和模块职责             |
+| [聊天请求完整链路](docs/20-agent-workflow.md)              | 从点击发送到流式回复的时序图和代码调用树 |
+| [工具调用与 Skill 激活](docs/30-agent-tools-and-skills.md) | Function Calling、专属工具与 Skill 扩展  |
+| [Agent 到 MCP 调用链路](docs/40-agent-to-mcp-server.md)    | Electron、Python、C++ 的跨进程协作       |
+| [知识库与共享服务](docs/50-knowledge-and-services.md)      | Markdown RAG、向量索引与远程知识服务     |
+| [开发、调试与测试](docs/70-development-and-debugging.md)   | VS Code 联合调试、日志与测试             |
+| [打包与服务部署](docs/80-deployment.md)                    | 桌面安装包、知识服务与远程工具部署       |
+| [访客手册示例](docs/90-sample-visitor-guide.md)            | 用于验证 RAG 检索的 Markdown 文档        |
+
+更多独立实验与性能基准见 [示例说明](examples/README.md)。

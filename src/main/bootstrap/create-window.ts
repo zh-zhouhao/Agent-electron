@@ -12,8 +12,10 @@ import icon from '../../../resources/icon.png?asset'
  */
 export function createMainWindow(): BrowserWindow {
   const window = new BrowserWindow({
-    width: 900,
-    height: 670,
+    width: 1160,
+    height: 790,
+    minWidth: 460,
+    minHeight: 480,
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),

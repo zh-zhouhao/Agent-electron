@@ -1,5 +1,5 @@
 import type { ChatReply } from '../../../../shared/types/chat'
-import { renderMarkdown } from '../../utils/markdown'
+import { renderAnswer } from './chat-messages'
 
 const STEP_PREVIEW_LENGTH = 46
 
@@ -33,18 +33,6 @@ export function createChatTurn(messages: HTMLElement): ChatTurn {
   answer.textContent = '正在处理…'
   messages.append(details, answer)
 
-  // 分片可能密集到达，一帧内只读取一次布局，避免每个 token 都触发重排。
-  let scrollQueued = false
-  function scrollBottom(): void {
-    if (scrollQueued) return
-    scrollQueued = true
-    requestAnimationFrame(() => {
-      scrollQueued = false
-      if (answer.isConnected) messages.scrollTop = messages.scrollHeight
-    })
-  }
-  scrollBottom()
-
   // 2. 展示最新一步的简短预览，用户可展开查看完整的参数、结果和来源。
   function step(text: string): void {
     rows.append(stepRow(text))
@@ -52,7 +40,6 @@ export function createChatTurn(messages: HTMLElement): ChatTurn {
     const preview =
       text.length > STEP_PREVIEW_LENGTH ? text.slice(0, STEP_PREVIEW_LENGTH) + '…' : text
     summary.textContent = `执行中（${rows.childElementCount} 步） ${preview}`
-    scrollBottom()
   }
 
   // 3. 首个分片抵达时移除占位文本。完整 Markdown 仅在收到终态后渲染。
@@ -63,7 +50,6 @@ export function createChatTurn(messages: HTMLElement): ChatTurn {
       answer.replaceChildren(partial)
     }
     partial.appendData(text)
-    scrollBottom()
   }
 
   function finish(result: ChatReply): void {
@@ -81,11 +67,9 @@ export function createChatTurn(messages: HTMLElement): ChatTurn {
       if (partial.length) partial.appendData('\n（已停止）')
       else answer.textContent = '（已停止生成）'
     } else {
-      answer.className = 'chat-msg chat-msg-assistant'
-      answer.innerHTML = renderMarkdown(result.reply)
+      renderAnswer(answer, result.reply)
     }
     answer.setAttribute('aria-busy', 'false')
-    scrollBottom()
   }
 
   return { token, step, finish }

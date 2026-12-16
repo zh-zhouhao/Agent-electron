@@ -2,7 +2,7 @@
 
 ## 1. 工程背景
 
-Electron 将聊天交给本地 Python Agent。模型通过工具调用请求提供名称和参数，Python 的 `McpClient` 通过 `StdioTransport` 启动 `mcp-server`，使用 JSON-RPC 交换工具清单和执行结果。查看 [Agent 到 C++ 调用链](../../docs/agent-to-mcp-server.md) 了解完整流程。
+Electron 将聊天交给本地 Python Agent。模型通过工具调用请求提供名称和参数，Python 的 `McpClient` 通过 `StdioTransport` 启动 `mcp-server`，使用 JSON-RPC 交换工具清单和执行结果。查看 [Agent 到 C++ 调用链](../../docs/40-agent-to-mcp-server.md) 了解完整流程。
 
 工程还提供一套 Windows 命名管道加共享内存的实现，用同一份协议和工具代码比较两种传输的开销。桌面 Agent 当前通过 stdio 使用本地 C++ Server。Python 将文件工具限制在 `MCP_FILES_ROOT` 下，单独运行 C++ 程序时需自行控制可访问的文件范围。
 

@@ -2,6 +2,20 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Python Agent · 调试 LangGraph 工作流测试",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["tests/test_workflow.py", "-s", "-q"],
+      "cwd": "${workspaceFolder}/python",
+      "python": "${workspaceFolder}/python/.venv/bin/python",
+      "windows": {
+        "python": "${workspaceFolder}/python/.venv/Scripts/python.exe"
+      },
+      "justMyCode": true,
+      "console": "integratedTerminal"
+    },
+    {
       "name": "Debug Main Process",
       "type": "node",
       "request": "launch",

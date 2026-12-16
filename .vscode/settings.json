@@ -8,5 +8,7 @@
   "[json]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
-  "cmake.sourceDirectory": "D:/10IT/41code/42electron/electron_project/electron-app/src-tool/mcp-cpp"
+  "cmake.sourceDirectory": "${workspaceFolder}/native/mcp-server",
+  "python.defaultInterpreterPath": "${workspaceFolder}/python/.venv",
+  "python.analysis.extraPaths": ["${workspaceFolder}/python"]
 }

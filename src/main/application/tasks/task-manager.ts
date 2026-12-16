@@ -14,6 +14,8 @@ export class TaskManager {
   private snapshots = new Map<string, TaskSnapshot>()
 
   async run<T>(taskId: string, operation: TaskOperation<T>): Promise<T> {
+    // 同一会话不能覆盖仍在执行的取消句柄。
+    if (this.controllers.has(taskId)) throw new Error('该会话正在生成回复')
     const createdAt = Date.now()
     const controller = new AbortController()
     this.controllers.set(taskId, controller)

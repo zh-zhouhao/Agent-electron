@@ -22,11 +22,26 @@ export interface HeavyResult {
   elapsedMs: number
 }
 
-// Agent 聊天的返回结果（主进程 agent 循环结束后回给渲染进程）
+// 知识库只将文档摘要返回页面。文件路径、正文和向量留在主进程与 Agent 内。
+export interface KnowledgeDocument {
+  id: string
+  name: string
+  chunks: number
+  /** ISO 8601 时间，渲染时转换为用户当地时间。 */
+  updatedAt: string
+}
+
+/** 列表、导入和删除都返回操作后的完整快照，前端无需猜测替换或去重规则。 */
+export interface KnowledgeSnapshot {
+  mode: 'local' | 'remote'
+  documents: KnowledgeDocument[]
+}
+
+// Agent 聊天的返回结果（由主进程转交 Python 工作流的最终回复）
 export interface ChatReply {
   /** LLM 的最终文字回复 */
   reply: string
-  /** 中间过程日志：调用了哪些 MCP 工具、结果如何（用于 UI 展示 agent 的“思考过程”） */
+  /** 本轮实际发生的检索、技能激活、工具调用等步骤，供页面与实时事件对齐。 */
   steps: string[]
   /** 是否被用户主动停止（区别于正常结束/出错，用于保留已生成的流式内容） */
   cancelled?: boolean

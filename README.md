@@ -1,55 +1,77 @@
-# Electron Learning
+# Electron Learning · 本地 Agent
 
-这是一个使用 Electron、TypeScript 和原生 C++ MCP Server 的桌面 Agent 工程。迁移后的工程保留原有聊天、MCP 工具调用、会话历史、长期知识、流式输出、Worker 计算和 Windows IPC benchmark 业务逻辑。
+这个工程用一个可运行的桌面聊天应用演示 Agent 开发。Electron 和 TypeScript 负责窗口、会话、任务与停止按钮，Python 用 LangGraph 编排多轮工作流，通过 LangChain 调用 DeepSeek。C++ 提供本机 MCP 工具。
 
-## 工程入口
+**建议先试一次知识库问答，再沿调用链读代码。** 点击「知识库」即可上传 Markdown。默认使用本地 SQLite 和 sqlite-vec，配置地址后可接入共享知识库服务。管理本地文档无需模型密钥，生成回答需要可用的模型服务。
 
-- Electron 主进程入口位于 `src/main/index.ts`
-- Preload 安全桥接位于 `src/preload/index.ts`
-- 聊天页面入口位于 `src/renderer/src/main.ts`
-- Agent 与 MCP 模块位于 `src/main/application/agent` 和 `src/main/infrastructure/mcp`
-- Agent 工作流位于 `src/main/application/workflows`
-- 模型适配位于 `src/main/infrastructure/model`
-- 任务状态和取消位于 `src/main/application/tasks`
-- 内置 Skill 定义和工具位于 `src/main/infrastructure/skills/builtins`
-- MCP 联调和性能测试脚本位于 `examples/mcp/`
-- C++ MCP 工程位于 `src-tool/mcp-cpp`
+## 在 Windows 开发环境启动
 
-## 本地配置
-
-复制 `config/app.config.default.json` 为 `config/app.config.local.json`，填写 C++ MCP Server 路径和 DeepSeek API Key。`config/app.config.local.json` 已加入 Git 忽略规则，避免把本机配置提交到版本库。
-
-```json
-{
-  "mcpCppExe": "D:\\path\\to\\mcp-server.exe",
-  "deepseekApiKey": ""
-}
-```
-
-## 开发和检查
+准备 Node.js 22.12 以上版本、npm、uv，构建本地 C++ 工具还需要 CMake 和 Visual Studio 2022 的 C++ 工作负载。在仓库根目录执行以下命令。
 
 ```powershell
-npm install
+npm ci
+npm run agent:sync
+npm run native:build
 npm run dev
-npm run check
-npm run build
 ```
 
-## 内置房贷示例
+- `agent:sync` 使用 `python/uv.lock` 创建 Python 3.13 虚拟环境。无 C++ 环境时可以暂时跳过 `native:build`，本地 Skill 和文档管理仍可运行。
+- 开发版使用 `config/app.config.local.json` 的 `deepseekApiKey` 或环境变量 `DEEPSEEK_API_KEY`。已有配置可以继续使用。默认模型为 `deepseek-flash`，可用 `DEEPSEEK_MODEL` 覆盖。参见 [DeepSeek 接口文档](https://api-docs.deepseek.com/)。
+- 内置 Skill 随应用发布。可点击「房贷示例」再发送，展开「执行过程」观察技能激活和函数计算。
+- 本地保存文档时，**命中的片段仍会随问题发送给模型**。连接企业服务后，文档和查询也会发送到配置的知识服务。
 
-配置 DeepSeek API Key 后，在桌面聊天窗口点击「房贷示例」，再点击「发送」。展开「工具调用过程」，可以查看贷款 Skill 的激活和本地 TypeScript 工具 `loan-calculator` 的执行结果。开发版和安装版使用相同的入口。
+## 先跑这几个例子
 
-## C++ MCP Server
+| 操作                                                                              | 观察结果                                                |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 上传 [访客手册](docs/sample-visitor-guide.md)，提问“青松馆访客需要提前几天预约？” | 执行过程显示文件名，模型可引用手册中的 17 天            |
+| 发送“请调用 calculator 计算 6 × 7”                                                | 本地 MCP 可用时，查看是否执行了 calculator 并返回 42    |
+| 点击「房贷示例」并发送                                                            | 查看 activate-skill、loan-calculator 和反思步骤         |
+| 提问“请整理会议纪要，会议决定周五发布，负责人小陈”                                | meeting-summary 是纯 Markdown Skill，激活后没有专属函数 |
+| 生成期间点击「停止」                                                              | 保留已显示的文字，该轮不加入会话历史                    |
+
+模型会自行决定是否请求工具。可执行 `npm run agent:test` 查看用固定模型响应复现的分支。
+
+## 从哪里开始读
+
+```text
+electron-app/
+├── src/                       Electron 客户端
+│   ├── main/                  主进程、IPC、任务与子进程管理
+│   ├── preload/               窗口可调用的 API
+│   ├── renderer/              聊天与知识库界面
+│   └── shared/                跨进程数据类型
+├── python/                    同一个 uv 项目
+│   ├── desktop_agent/         本地 Agent、工作流、模型与工具
+│   ├── knowledge_core/        共享文档处理、SQLite 向量索引
+│   ├── knowledge_service/     可独立部署的 FastAPI 知识服务
+│   ├── skills/                随客户端分发的 Markdown 技能
+│   └── tests/                 Python 单元测试与进程联调
+├── native/mcp-server/         C++ MCP 服务和传输基准
+├── config/                    配置模板与本地覆盖
+├── scripts/                   构建、桌面测试与发布验证
+├── examples/mcp/              独立 TypeScript 联调示例
+└── docs/                      开发、调用链与部署手册
+```
+
+跟踪一次提问，可以从 [聊天处理器](src/main/interfaces/ipc/chat-handlers.ts) 进入 [Python 请求分发](python/desktop_agent/ipc/stdio_server.py)，再看 [LangGraph 路由](python/desktop_agent/workflow/graph.py) 和 [节点实现](python/desktop_agent/workflow/nodes.py)。
+
+| 目的                                 | 入口                                                          |
+| ------------------------------------ | ------------------------------------------------------------- |
+| 看模块边界和目录分工                 | [工程结构与协作](docs/project-structure.md)                   |
+| 从点击发送跟到 LangGraph             | [Agent 架构与图节点](docs/agent-workflow.md)                  |
+| 了解模型如何激活 Skill 和调度工具    | [工具与 Skill 时序图、调用树](docs/agent-tools-and-skills.md) |
+| 跟踪 Python 如何调用 C++             | [MCP 协议与调用链](docs/agent-to-mcp-server.md)               |
+| 理解 Markdown 分块、向量库、共享缓存 | [知识库与服务协议](docs/knowledge-and-services.md)            |
+| 开发、配置、测试、安装与故障排查     | [部署手册](docs/deployment.md)                                |
+| 独立运行 TS/C++ 对比实验             | [MCP 联调示例](examples/README.md)                            |
+
+## 验证和交付
 
 ```powershell
-Push-Location src-tool/mcp-cpp
-cmake --preset windows-vs2022
-cmake --build --preset windows-release
-node tests/stdio-smoke.js
-Pop-Location
+npm run verify
+npm run test:desktop
+npm run package:win
 ```
 
-C++ Server 提供 `calculator`、`get-current-time`、`prime-count`、`echo-big`、`read-file`、`write-file` 和 `list-dir` 工具。Electron 打包前执行 `npm run native:build`，脚本会把产物暂存到 `.packaging/native` 并交给 electron-builder 放入安装包资源目录。
-
-更完整的目录职责和调用链见 [docs/architecture.md](docs/architecture.md)。
-联调和学习入口见 [examples/README.md](examples/README.md)。
+前两条命令分别做静态检查与 Python 测试、真实 Electron 离线联调。最后一条生成 Windows x64 安装包并在解包目录运行 Python、向量库和 C++ 联合验收。测试使用临时目录和本地模拟模型服务。

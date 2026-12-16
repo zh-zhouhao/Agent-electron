@@ -27,7 +27,7 @@ function configRoots(): string[] {
   // 1. Electron 正常启动后使用 userData，保证安装版配置可写且按用户隔离。
   // 2. 独立运行 mcp:cpp 等联调脚本时，从项目目录读取配置。
   // 3. 继续按默认配置、打包资源和开发目录的顺序查找，主程序行为保持不变。
-  const userDataRoot = electronApp?.isReady() ? electronApp.getPath('userData') : process.cwd()
+  const userDataRoot = electronApp?.getPath('userData') ?? process.cwd()
   const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath
   const roots = [resolve(userDataRoot, 'config')]
 
@@ -56,9 +56,9 @@ function readConfigFile(filePath: string | null): Partial<AppConfig> {
   let raw: unknown
   try {
     raw = JSON.parse(readFileSync(filePath, 'utf-8')) as unknown
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    throw new Error(`读取配置文件失败：${filePath}：${message}`, { cause: error })
+  } catch {
+    // JSON 解析失败时原始错误可能含密钥片段，不输出配置内容。
+    throw new Error(`读取配置文件失败，请检查 JSON 格式及权限：${filePath}`)
   }
 
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -88,9 +88,4 @@ export const appConfig: Readonly<AppConfig> = Object.freeze({
   ...EMPTY_CONFIG,
   ...readConfigFile(defaultConfigPath),
   ...readConfigFile(localConfigPath)
-})
-
-export const appConfigPaths = Object.freeze({
-  default: defaultConfigPath,
-  local: localConfigPath
 })

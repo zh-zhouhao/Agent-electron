@@ -1,5 +1,5 @@
-import { parentPort } from 'worker_threads'
-import { fibonacci } from '../../../shared/calc'
+import { parentPort } from 'node:worker_threads'
+import { fibonacci } from './fibonacci'
 
 /**
  * Node.js Worker 的入口。主进程通过 run-heavy-worker 接口创建该线程，

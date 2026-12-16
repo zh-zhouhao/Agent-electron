@@ -10,14 +10,9 @@
 //
 // 用法：npm run bench
 import { join } from 'path'
-import { MiniMcpClient } from '../../src/main/infrastructure/mcp/client/mini-mcp-client'
-import { StdioTransport } from '../../src/main/infrastructure/mcp/transport/stdio-transport'
-import { appConfig } from '../../src/main/infrastructure/config/app-config'
-
-const CPP_EXE = appConfig.mcpCppExe.trim()
-if (!CPP_EXE) {
-  throw new Error('缺少配置 mcpCppExe，请填写 config/app.config.local.json')
-}
+import { MiniMcpClient } from './support/client/mini-mcp-client'
+import { StdioTransport } from './support/transport/stdio-transport'
+import { CPP_EXE } from './support/server-path'
 const NS = [1000000, 10000000, 100000000]
 
 async function callAndMeasure(

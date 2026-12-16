@@ -1,0 +1,214 @@
+/* 入口沿用聊天工具栏的深色主题。文档列表较长时只滚动列表区域。 */
+.knowledge-open,
+#knowledgeImport,
+#knowledgeClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.knowledge-open {
+  background: #1e3046;
+  color: #a6d2ff;
+}
+
+.knowledge-open:hover {
+  background: #274160;
+}
+
+.knowledge-open svg,
+.knowledge-dialog svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.knowledge-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  padding: 22px;
+  margin: auto;
+  border: 1px solid #3c424d;
+  border-radius: 18px;
+  background: #202027;
+  color: var(--ev-c-text-1);
+  box-shadow: 0 18px 64px #0007;
+  color-scheme: dark;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.knowledge-dialog::backdrop {
+  background: #080b12ad;
+}
+
+.knowledge-dialog h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.knowledge-dialog h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.knowledge-bar,
+.knowledge-upload,
+#knowledgeList li,
+#knowledgeDeleteDialog form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#knowledgeMode {
+  color: #a6d2ff;
+  background: #27394e;
+  border-radius: 14px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+#knowledgeMode:empty,
+#knowledgeStatus:empty,
+#knowledgeList:empty {
+  display: none;
+}
+
+#knowledgeClose,
+#knowledgeRefresh {
+  margin-left: auto;
+}
+
+#knowledgeClose {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  color: var(--ev-c-text-2);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+#knowledgeClose:hover {
+  color: white;
+  background: var(--ev-c-gray-3);
+}
+
+.knowledge-upload {
+  flex-wrap: wrap;
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 20px;
+  background: #2b2e37;
+}
+
+#knowledgeImport {
+  border: 0;
+  background: #2467b0;
+  color: #fff;
+  border-radius: 9px;
+  padding: 10px 14px;
+}
+
+#knowledgeImport:hover:not(:disabled) {
+  background: #2a73be;
+}
+
+#knowledgeFormat,
+#knowledgeList p,
+#knowledgeCount,
+#knowledgeEmpty,
+#knowledgePrivacy {
+  color: #b4b7c2;
+  font-size: 12px;
+}
+
+#knowledgePrivacy {
+  margin: 10px 0 22px;
+}
+
+#knowledgeStatus {
+  font-size: 13px;
+  margin-top: 10px;
+  color: #a6d2ff;
+  user-select: text;
+}
+
+#knowledgeEmpty {
+  padding: 24px 14px;
+  text-align: center;
+  border: 1px dashed #424958;
+  border-radius: 12px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+#knowledgeList {
+  padding: 0 2px;
+  margin-top: 10px;
+  max-height: min(36vh, 320px);
+  overflow-y: auto;
+  user-select: text;
+  scrollbar-width: thin;
+}
+
+#knowledgeList li {
+  padding: 12px 4px;
+  border-top: 1px solid #383c46;
+}
+
+#knowledgeList p {
+  margin-top: 2px;
+}
+
+#knowledgeStatus.knowledge-error,
+.knowledge-delete {
+  color: #ffb2b2;
+}
+
+.knowledge-delete {
+  background: transparent;
+  border: none;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.knowledge-delete:hover {
+  background: #482829;
+}
+
+#knowledgeDeleteDialog {
+  width: min(400px, calc(100vw - 32px));
+}
+
+#deleteDescription {
+  margin: 12px 0 22px;
+}
+
+#knowledgeDeleteDialog form {
+  justify-content: flex-end;
+}
+
+#knowledgeConfirmDelete {
+  background: #aa3333;
+  color: white;
+}
+
+#knowledgeConfirmDelete:hover {
+  background: #bf3d3d;
+}
+
+@media (max-width: 510px) {
+  .knowledge-dialog {
+    padding: 16px;
+  }
+
+  #knowledgeImport {
+    width: 100%;
+  }
+}

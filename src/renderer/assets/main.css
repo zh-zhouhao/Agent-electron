@@ -1,4 +1,5 @@
 @import './base.css';
+@import './knowledge.css';
 
 html,
 body {
@@ -26,6 +27,7 @@ body {
 
 .chat-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -40,10 +42,12 @@ body {
 
 .chat-header-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .chat-btn {
+  font-family: inherit;
   padding: 6px 14px;
   border-radius: 16px;
   border: 1px solid var(--ev-c-gray-3);
@@ -64,7 +68,9 @@ body {
   border-color: #3178c6;
 }
 
-.chat-btn:disabled {
+.chat-btn:disabled,
+.session-chip:disabled,
+.chat-send:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -86,6 +92,8 @@ body {
   gap: 6px;
   padding: 2px 4px;
   min-height: 28px;
+  max-height: 20vh;
+  overflow-y: auto;
 }
 
 .session-chip {
@@ -103,7 +111,7 @@ body {
   transition: all 0.15s ease;
 }
 
-.session-chip:hover {
+.session-chip:not(:disabled):hover {
   background-color: #2a2a30;
   color: var(--ev-c-text-1);
 }
@@ -156,6 +164,8 @@ body {
   font-family: 'Menlo', 'Lucida Console', monospace;
   font-size: 12px;
   padding: 2px 6px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .chat-input-row {
@@ -165,6 +175,7 @@ body {
 
 .chat-input {
   flex: 1;
+  min-width: 0;
   padding: 12px 16px;
   border-radius: 24px;
   border: 1px solid var(--ev-c-gray-3);
@@ -210,6 +221,7 @@ body {
 /* ---- 工具调用过程折叠面板 ---- */
 .chat-msg-log-group {
   align-self: flex-start;
+  overflow-wrap: anywhere;
   width: 100%;
   border: 1px solid var(--ev-c-gray-3);
   border-radius: 10px;
@@ -229,6 +241,32 @@ body {
 
 .chat-msg-log-group[open] summary {
   margin-bottom: 4px;
+}
+
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #8ec5ff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 650px) {
+  #app {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .chat-header-actions {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .chat-header-actions .chat-btn {
+    padding: 6px 9px;
+  }
+
+  .chat-send {
+    padding: 0 18px;
+  }
 }
 
 /* ---- assistant 气泡内的 Markdown 渲染 ---- */

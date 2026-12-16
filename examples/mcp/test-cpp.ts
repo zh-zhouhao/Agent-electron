@@ -7,14 +7,9 @@
 //   2. 传输层解耦——Client 只关心「send(json) → 收 json」，对面是什么进程/语言不重要。
 //
 // 用法：npm run mcp:cpp
-import { MiniMcpClient } from '../../src/main/infrastructure/mcp/client/mini-mcp-client'
-import { StdioTransport } from '../../src/main/infrastructure/mcp/transport/stdio-transport'
-import { appConfig } from '../../src/main/infrastructure/config/app-config'
-
-const CPP_EXE = appConfig.mcpCppExe.trim()
-if (!CPP_EXE) {
-  throw new Error('缺少配置 mcpCppExe，请填写 config/app.config.local.json')
-}
+import { MiniMcpClient } from './support/client/mini-mcp-client'
+import { StdioTransport } from './support/transport/stdio-transport'
+import { CPP_EXE } from './support/server-path'
 
 async function main(): Promise<void> {
   // 只换这一行：把 stdio-server.js 换成 C++ exe，其余全部复用

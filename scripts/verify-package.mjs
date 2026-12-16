@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -16,14 +17,17 @@ function assertFile(path, label) {
 
 if (!existsSync(distDir)) throw new Error(`找不到打包输出目录：${distDir}`)
 
+let assets
 if (process.platform === 'win32') {
   const unpacked = join(distDir, 'win-unpacked')
+  assets = join(unpacked, 'resources')
   assertFile(join(unpacked, 'electron-learning.exe'), '应用程序')
   assertFile(join(unpacked, 'resources', 'app.asar'), 'ASAR')
   assertFile(join(unpacked, 'resources', 'native', 'mcp-server.exe'), 'C++ MCP Server')
   assertFile(join(unpacked, 'resources', 'skills', 'loan-calculator.md'), 'Skill 资源')
 } else if (process.platform === 'linux') {
   const unpacked = join(distDir, 'linux-unpacked')
+  assets = join(unpacked, 'resources')
   assertFile(join(unpacked, 'electron-learning'), '应用程序')
   assertFile(join(unpacked, 'resources', 'app.asar'), 'ASAR')
   assertFile(join(unpacked, 'resources', 'native', 'mcp-server'), 'C++ MCP Server')
@@ -34,10 +38,34 @@ if (process.platform === 'win32') {
   )
   if (!macDir) throw new Error(`找不到 macOS 解包目录：${distDir}`)
   const resources = join(distDir, macDir.name, 'Electron Learning.app', 'Contents', 'Resources')
+  assets = resources
   assertFile(join(resources, 'app.asar'), 'ASAR')
   assertFile(join(resources, 'native', 'mcp-server'), 'C++ MCP Server')
   assertFile(join(resources, 'skills', 'loan-calculator.md'), 'Skill 资源')
 }
+
+assertFile(join(assets, 'skills', 'meeting-summary.md'), '会议纪要 Skill')
+assertFile(
+  join(assets, 'agent', process.platform === 'win32' ? 'desktop-agent.exe' : 'desktop-agent'),
+  'Python Agent'
+)
+
+// 直接运行发布目录内的解释器和原生扩展，避免只有文件存在但启动失败的安装包。
+execFileSync(
+  'uv',
+  [
+    'run',
+    '--project',
+    'python',
+    '--no-sync',
+    'python',
+    '-m',
+    'pytest',
+    'python/tests/test_process.py',
+    '-q'
+  ],
+  { cwd: projectRoot, stdio: 'inherit', env: { ...process.env, TEST_AGENT_RESOURCES: assets } }
+)
 
 if (requireInstaller) {
   const extensions =

@@ -17,6 +17,7 @@ import { createMainWindow } from './bootstrap/create-window'
 // 2. IPC 处理器负责连接渲染进程请求和应用层用例。
 // 3. 将通信适配代码从 Electron 生命周期入口中分离出去。
 import { registerIpcHandlers } from './interfaces/ipc/register-ipc-handlers'
+import { agentProcess } from './infrastructure/agent/agent-process'
 
 /**
  * Electron 主进程启动入口。
@@ -68,3 +69,6 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
+
+// 关闭输入管道，Python 收到 EOF 后取消未完成的工作并回收 C++ 子进程。
+app.on('will-quit', () => agentProcess.close())

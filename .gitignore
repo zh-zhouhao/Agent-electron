@@ -8,4 +8,8 @@ out
 # 本地配置和原生构建产物不进入主工程版本库。
 config/app.config.local.json
 .packaging/
-src-tool/mcp-cpp/build/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/

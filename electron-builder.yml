@@ -17,7 +17,9 @@ extraResources:
     to: native
     filter:
       - mcp-server*
-  - from: src/main/infrastructure/skills/builtins
+  - from: .packaging/agent/desktop-agent
+    to: agent
+  - from: python/skills
     to: skills
     filter:
       - '*.md'

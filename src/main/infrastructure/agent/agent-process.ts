@@ -7,7 +7,7 @@ import type { KnowledgeSnapshot } from '../../../shared/types/knowledge'
 import type { ChatAgent, ChatStream } from '../../application/chat/chat-service'
 import type {
   KnowledgeAgent,
-  MarkdownDocument
+  KnowledgeUploadDocument
 } from '../../application/knowledge/knowledge-service'
 import { agentLaunchOptions } from './launch-options'
 
@@ -48,8 +48,16 @@ export class AgentProcess implements ChatAgent, KnowledgeAgent {
     return this.request('knowledge.list')
   }
 
-  importKnowledge({ name, text }: MarkdownDocument): Promise<KnowledgeSnapshot> {
-    return this.request('knowledge.import', { name, text })
+  importKnowledge(document: KnowledgeUploadDocument): Promise<KnowledgeSnapshot> {
+    const payload =
+      document.contentBase64 !== undefined
+        ? {
+            name: document.name,
+            contentBase64: document.contentBase64,
+            ...(document.contentType ? { contentType: document.contentType } : {})
+          }
+        : { name: document.name, text: document.text ?? '' }
+    return this.request('knowledge.import', payload)
   }
 
   deleteKnowledge(id: string): Promise<KnowledgeSnapshot> {
@@ -66,7 +74,7 @@ export class AgentProcess implements ChatAgent, KnowledgeAgent {
     const child = this.start()
     const requestId = randomUUID()
     const frame = JSON.stringify({ v: 1, requestId, command, payload }) + '\n'
-    if (Buffer.byteLength(frame) > 16 * 1024 * 1024) throw new Error('请求过大，请缩短对话或文档')
+    if (Buffer.byteLength(frame) > 24 * 1024 * 1024) throw new Error('请求过大，请缩短对话或文档')
     if (this.pending.size >= 16) throw new Error('Agent 正忙，请稍后再试')
 
     return new Promise<T>((resolve, reject) => {

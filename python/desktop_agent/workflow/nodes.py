@@ -14,15 +14,17 @@ MAX_ROUNDS = 6
 
 
 async def prepare(state: State, runtime: Runtime[RunContext]) -> dict:
-    """步骤 1。检索本地记忆和当前知识库，为模型准备对话。"""
+    """步骤 1。本地模式自动检索，企业模式由模型按需调用 knowledge_search。"""
     ctx = runtime.context
     question = state["question"]
-    # 1. 两类数据相互独立，文档服务断开时依旧允许普通聊天。
-    try:
-        matches = await ctx.knowledge.search(question, limit=4)
-    except ValueError as error:
-        matches = []
-        ctx.step(f"知识库检索失败，本轮未使用文档。{error}")
+    # 1. 本地模式保留自动检索兼容；企业模式通过 ToolHub 的 knowledge_search 按需调用。
+    matches: list[dict] = []
+    if ctx.knowledge.mode == "local":
+        try:
+            matches = await ctx.knowledge.search(question, limit=4)
+        except ValueError as error:
+            matches = []
+            ctx.step(f"知识库检索失败，本轮未使用文档。{error}")
     if matches:
         sources = "、".join(dict.fromkeys(item["source"] for item in matches))
         ctx.step(f"知识库命中 {len(matches)} 个片段，来源为 {sources}")

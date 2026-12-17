@@ -39,13 +39,16 @@ npm run package:win
 | `MCP_FILES_ROOT`                           | 本地工具的文件工作目录，默认为 `userData/mcp-files`，单次文件读写上限 1 MiB                  |
 | `SKILLS_DIR`                               | 受信任的 Markdown Skill 目录，可覆盖内置技能目录                                             |
 | `KNOWLEDGE_API_URL`、`KNOWLEDGE_API_TOKEN` | 共享知识服务的根地址与凭据。地址留空时使用本机知识库                                         |
+| `KNOWLEDGE_WORKSPACE_ID`                   | 企业知识库工作空间标识。设置后启用新版 `/v1` 平台协议，留空时使用旧版单工作区参考服务        |
 | `MCP_REMOTE_URL`、`MCP_REMOTE_TOKEN`       | 远程工具的完整 POST 地址与可选 Bearer 凭据                                                   |
 
 设置远端地址前，确认服务是可信的，并根据组织要求设置本地数据目录的访问权限。 [哪些数据会被发送](50-knowledge-and-services.md#数据保存与共享范围)
 
 ## 共享知识服务
 
-参考服务面向受信任的单工作区，凭据持有者可读取、替换和删除该工作区文档。服务目录与客户端 `userData` 分开。多台客户端使用时，可将服务部署到服务器，通过企业 HTTPS 反向代理提供访问。 [接口契约与企业接入待办](50-knowledge-and-services.md#共享知识服务-http-契约)
+第一期企业知识库平台位于 `server/`，提供 PostgreSQL 元数据、MinIO 对象存储、Milvus 混合检索、Celery 导入 Worker 和必需的 `inference-service`。完整启动步骤、客户端配置和验证命令见 [企业知识库服务端实现与运行指南](86-server-platform-implementation.md)。 [服务端架构设计](85-server-platform-architecture.md)
+
+本机单工作区演示仍可使用下方 `python/knowledge_service` 参考服务。旧版服务面向受信任的单工作区，凭据持有者可读取、替换和删除该工作区文档。服务目录与客户端 `userData` 分开。多台客户端使用时，可将服务部署到服务器，通过企业 HTTPS 反向代理提供访问。 [接口契约与企业接入待办](50-knowledge-and-services.md#共享知识服务-http-契约)
 
 ### 终端 A · 启动服务
 

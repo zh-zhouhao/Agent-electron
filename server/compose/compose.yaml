@@ -1,0 +1,213 @@
+name: desktop-agent-platform
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    profiles: ['data']
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-platform}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-platform}
+      POSTGRES_DB: ${POSTGRES_DB:-platform}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-platform} -d ${POSTGRES_DB:-platform}']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    profiles: ['data']
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.25
+    profiles: ['data']
+    environment:
+      ETCD_AUTO_COMPACTION_MODE: revision
+      ETCD_AUTO_COMPACTION_RETENTION: '1000'
+      ETCD_QUOTA_BACKEND_BYTES: '4294967296'
+      ETCD_SNAPSHOT_COUNT: '50000'
+    command:
+      - etcd
+      - --advertise-client-urls=http://etcd:2379
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --data-dir=/etcd
+    volumes:
+      - etcd_data:/etcd
+    healthcheck:
+      test: ['CMD', 'etcdctl', 'endpoint', 'health']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:RELEASE.2024-12-18T13-15-44Z
+    profiles: ['data']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    command: ['server', '/data', '--console-address', ':9001']
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:9000/minio/health/live']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  milvus:
+    image: milvusdb/milvus:v2.5.5
+    profiles: ['data']
+    command: ['milvus', 'run', 'standalone']
+    security_opt:
+      - seccomp:unconfined
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
+      MINIO_ACCESS_KEY_ID: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_ACCESS_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MQ_TYPE: rocksmq
+    volumes:
+      - milvus_data:/var/lib/milvus
+    depends_on:
+      etcd:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:9091/healthz']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    restart: unless-stopped
+
+  inference-service:
+    profiles: ['core']
+    build:
+      context: ..
+      dockerfile: services/inference_service/Dockerfile
+      args:
+        INSTALL_LOCAL_MODELS: ${INSTALL_LOCAL_MODELS:-0}
+    env_file:
+      - path: .env
+        required: false
+    expose:
+      - '8002'
+    volumes:
+      - ${MODEL_CACHE_DIR:-../models}:/models:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://localhost:8002/v1/health', timeout=3)"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+    restart: unless-stopped
+
+  platform-api:
+    profiles: ['core']
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    command:
+      [
+        'sh',
+        '-c',
+        'python -m apps.platform_api.migrate && uvicorn apps.platform_api.main:create_app --factory --host 0.0.0.0 --port 8000'
+      ]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PLATFORM_DATABASE_URL: postgresql://${POSTGRES_USER:-platform}:${POSTGRES_PASSWORD:-platform}@postgres:5432/${POSTGRES_DB:-platform}
+      PLATFORM_MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      PLATFORM_MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      PLATFORM_INFERENCE_SERVICE_TOKEN: ${INFERENCE_SERVICE_TOKEN:-}
+    ports:
+      - '${PLATFORM_API_PORT:-8000}:8000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      milvus:
+        condition: service_healthy
+      inference-service:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/v1/health', timeout=3)"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  platform-worker:
+    profiles: ['core']
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    command:
+      [
+        'celery',
+        '-A',
+        'apps.platform_worker.celery_app:celery_app',
+        'worker',
+        '--loglevel=INFO',
+        '--concurrency=2'
+      ]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PLATFORM_DATABASE_URL: postgresql://${POSTGRES_USER:-platform}:${POSTGRES_PASSWORD:-platform}@postgres:5432/${POSTGRES_DB:-platform}
+      PLATFORM_MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      PLATFORM_MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      PLATFORM_INFERENCE_SERVICE_TOKEN: ${INFERENCE_SERVICE_TOKEN:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      milvus:
+        condition: service_healthy
+      inference-service:
+        condition: service_healthy
+      platform-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  etcd_data:
+  minio_data:
+  milvus_data:

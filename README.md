@@ -212,16 +212,18 @@ Electron 与 Python 支持联合调试。完整步骤、断点和常用命令见
 
 ## 文档导航
 
-| 文档                                                       | 内容                                     |
-| ---------------------------------------------------------- | ---------------------------------------- |
-| [阅读指南](docs/00-reading-guide.md)                       | 推荐阅读顺序与代码入口                   |
-| [工程结构与分层](docs/10-project-structure.md)             | 主要目录、依赖方向和模块职责             |
-| [聊天请求完整链路](docs/20-agent-workflow.md)              | 从点击发送到流式回复的时序图和代码调用树 |
-| [工具调用与 Skill 激活](docs/30-agent-tools-and-skills.md) | Function Calling、专属工具与 Skill 扩展  |
-| [Agent 到 MCP 调用链路](docs/40-agent-to-mcp-server.md)    | Electron、Python、C++ 的跨进程协作       |
-| [知识库与共享服务](docs/50-knowledge-and-services.md)      | Markdown RAG、向量索引与远程知识服务     |
-| [开发、调试与测试](docs/70-development-and-debugging.md)   | VS Code 联合调试、日志与测试             |
-| [打包与服务部署](docs/80-deployment.md)                    | 桌面安装包、知识服务与远程工具部署       |
-| [访客手册示例](docs/90-sample-visitor-guide.md)            | 用于验证 RAG 检索的 Markdown 文档        |
+| 文档                                                                  | 内容                                          |
+| --------------------------------------------------------------------- | --------------------------------------------- |
+| [阅读指南](docs/00-reading-guide.md)                                  | 推荐阅读顺序与代码入口                        |
+| [工程结构与分层](docs/10-project-structure.md)                        | 主要目录、依赖方向和模块职责                  |
+| [聊天请求完整链路](docs/20-agent-workflow.md)                         | 从点击发送到流式回复的时序图和代码调用树      |
+| [工具调用与 Skill 激活](docs/30-agent-tools-and-skills.md)            | Function Calling、专属工具与 Skill 扩展       |
+| [Agent 到 MCP 调用链路](docs/40-agent-to-mcp-server.md)               | Electron、Python、C++ 的跨进程协作            |
+| [知识库与共享服务](docs/50-knowledge-and-services.md)                 | Markdown RAG、向量索引与远程知识服务          |
+| [开发、调试与测试](docs/70-development-and-debugging.md)              | VS Code 联合调试、日志与测试                  |
+| [打包与服务部署](docs/80-deployment.md)                               | 桌面安装包、知识服务与远程工具部署            |
+| [企业知识库服务端架构设计](docs/85-server-platform-architecture.md)   | 第一期本地 Agent 与服务端固定 RAG、部署与演进 |
+| [企业知识库服务端实现指南](docs/86-server-platform-implementation.md) | 服务端启动、客户端接入、接口与验证命令        |
+| [访客手册示例](docs/90-sample-visitor-guide.md)                       | 用于验证 RAG 检索的 Markdown 文档             |
 
 更多独立实验与性能基准见 [示例说明](examples/README.md)。

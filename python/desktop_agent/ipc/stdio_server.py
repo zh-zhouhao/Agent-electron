@@ -1,6 +1,7 @@
 """异步请求分发。读取下一行不等待聊天结束，从而可以随时收到 cancel。"""
 
 import asyncio
+import base64
 import json
 import logging
 import sys
@@ -38,6 +39,18 @@ class StdioServer:
                 return await self.knowledge.list_documents()
             case "knowledge.import":
                 doc = Document.model_validate(data)
+                if doc.contentBase64 is not None:
+                    try:
+                        raw = base64.b64decode(doc.contentBase64, validate=True)
+                    except (ValueError, TypeError):
+                        raise ValueError("文档内容编码无效，请重新选择文件。") from None
+                    return await self.knowledge.import_bytes(
+                        doc.name,
+                        raw,
+                        doc.contentType or "application/octet-stream",
+                    )
+                if doc.text is None:
+                    raise ValueError("文档正文不能为空。")
                 return await self.knowledge.import_document(doc.name, doc.text)
             case "knowledge.delete":
                 doc_id = DeleteDocument.model_validate(data).id

@@ -4,22 +4,22 @@ import asyncio
 import json
 from collections.abc import Callable
 
-from .mcp.client import McpClient
 from .mcp.transports import ToolError
 from .skill_catalog import ACTIVATE, REGISTRY, LocalTool, Skill, activation_schema
+from .tool_client import ToolClient
 
 
 class ToolSession:
     def __init__(
         self,
         skills: dict[str, Skill],
-        routes: dict[str, McpClient],
+        routes: dict[str, ToolClient],
         functions: dict[str, dict],
         slots: asyncio.Semaphore,
         step: Callable[[str], None],
     ) -> None:
         self._skills = skills
-        self._routes = routes
+        self._routes: dict[str, ToolClient] = routes
         self._functions = functions
         self._slots = slots
         self._step = step

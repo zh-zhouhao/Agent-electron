@@ -2,6 +2,8 @@
 
 RAG 即检索增强生成。上传 Markdown 时，系统把文档分段并建立索引。提问时，系统从索引里找到相关片段，把原文、来源和问题一起交给模型。
 
+当前工程保留两种知识模式。未配置企业服务时使用本机 SQLite + sqlite-vec，适合离线演示。配置 `KNOWLEDGE_API_URL`、`KNOWLEDGE_API_TOKEN` 和 `KNOWLEDGE_WORKSPACE_ID` 后使用 `server/` 中的第一期企业知识库平台，支持 Markdown/PDF 导入、Milvus 混合检索、RRF、Reranker、断崖检测和引用返回。远程模式下本地 Agent 通过 `knowledge_search` 工具按需检索，完整实现与运行方式见 [企业知识库服务端实现与运行指南](86-server-platform-implementation.md)。
+
 ## 上传与检索
 
 在聊天窗口打开「知识库」，查看存储位置后点击「上传 Markdown」。可以用访客手册验证。上传后提问「青松馆访客需要提前几天预约？」，展开「执行过程」核对文件来源。 [访客手册](90-sample-visitor-guide.md)

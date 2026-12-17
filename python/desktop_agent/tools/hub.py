@@ -5,20 +5,23 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
+from ..knowledge import KnowledgeBase
+from .knowledge_tool import KnowledgeToolClient
 from .mcp.client import McpClient
 from .mcp.server_path import resolve_mcp_server
 from .mcp.transports import HttpTransport, StdioTransport, ToolError
 from .mcp.workspace import prepare_workspace
 from .session import ToolSession
 from .skill_catalog import ACTIVATE, REGISTRY, load_skills
+from .tool_client import ToolClient
 
 
 class ToolHub:
-    def __init__(self) -> None:
+    def __init__(self, knowledge: KnowledgeBase | None = None) -> None:
         # 1. 读取受信任的本地技能。开发时可直接在 python 下用 uv 执行。
         directory = os.getenv("SKILLS_DIR") or Path(__file__).resolve().parents[2] / "skills"
         self._skills, self._warnings = load_skills(Path(directory))
-        self._clients: dict[str, McpClient] = {}
+        self._clients: dict[str, ToolClient] = {}
         self._slots = asyncio.Semaphore(4)
 
         # 2. 本地 C++ 服务按需启动。即使可执行文件缺失，普通问答和 Skill 仍能工作。
@@ -35,7 +38,11 @@ class ToolHub:
         ):
             self._warnings.append("未找到本地 MCP Server，本轮跳过本地 MCP 工具")
 
-        # 3. 服务端接口可单独部署，也可以与 C++ 同时启用。
+        # 3. 知识检索由模型按需调用，远程知识库和本地知识库使用同一工具入口。
+        if knowledge is not None:
+            self._clients["知识库"] = KnowledgeToolClient(knowledge)
+
+        # 4. 服务端接口可单独部署，也可以与 C++ 同时启用。
         url = os.getenv("MCP_REMOTE_URL", "").strip()
         if url:
             try:
@@ -55,7 +62,7 @@ class ToolHub:
         )
 
         # 2. 只向模型公布实际可调用的名字。保留 Skill 名称，本地 MCP 优先于远程。
-        routes: dict[str, McpClient] = {}
+        routes: dict[str, ToolClient] = {}
         functions: dict[str, dict] = {}
         for (source, client), result in zip(self._clients.items(), results, strict=True):
             if isinstance(result, BaseException):
@@ -77,7 +84,7 @@ class ToolHub:
         await asyncio.gather(*(client.close() for client in self._clients.values()))
 
 
-async def _discover(client: McpClient) -> list[dict]:
+async def _discover(client: ToolClient) -> list[dict]:
     """给工具发现一个总时限，避免远程服务断网时所有聊天一起等待。"""
     try:
         async with asyncio.timeout(5):

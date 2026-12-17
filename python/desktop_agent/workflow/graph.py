@@ -97,7 +97,7 @@ class Agent:
     def __init__(self, knowledge: KnowledgeBase):
         self.knowledge = knowledge
         self.model = DeepSeekModel()
-        self.hub = ToolHub()
+        self.hub = ToolHub(knowledge)
         self.graph = build_graph()
         self.reflect = os.getenv("AGENT_REFLECTION", "true").lower() not in {"0", "false"}
 

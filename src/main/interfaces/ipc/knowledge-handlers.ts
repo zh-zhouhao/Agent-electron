@@ -8,12 +8,12 @@ export function registerKnowledgeHandlers(knowledge: KnowledgeService): void {
   handleRequest('deleteKnowledge', (_event, id) => knowledge.delete(id))
 
   handleRequest('importKnowledge', async (event) => {
-    // 1. 在发起操作的窗口打开原生对话框，一次只选择一个 Markdown 文件。
+    // 1. 在发起操作的窗口打开原生对话框，一次只选择一个 Markdown 或 PDF 文件。
     const owner = BrowserWindow.fromWebContents(event.sender)
     const options: OpenDialogOptions = {
-      title: '上传 Markdown 到知识库',
+      title: '上传文档到知识库',
       properties: ['openFile'],
-      filters: [{ name: 'Markdown', extensions: ['md', 'markdown'] }]
+      filters: [{ name: '知识库文档', extensions: ['md', 'markdown', 'pdf'] }]
     }
     const selection = owner
       ? await dialog.showOpenDialog(owner, options)

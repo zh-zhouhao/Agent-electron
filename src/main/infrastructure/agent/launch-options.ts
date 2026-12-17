@@ -38,6 +38,7 @@ function childEnvironment(): NodeJS.ProcessEnv {
     'MCP_REMOTE_TOKEN',
     'KNOWLEDGE_API_URL',
     'KNOWLEDGE_API_TOKEN',
+    'KNOWLEDGE_WORKSPACE_ID',
     'AGENT_REFLECTION'
   ]
   return Object.fromEntries(

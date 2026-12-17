@@ -7,6 +7,9 @@ out
 
 # 本地配置和原生构建产物不进入主工程版本库。
 config/app.config.local.json
+server/compose/.env
+server/compose/compose.override.yaml
+/server/models/
 .packaging/
 .venv/
 __pycache__/

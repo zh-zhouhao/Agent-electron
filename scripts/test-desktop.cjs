@@ -123,7 +123,7 @@ async function testPage() {
   }
   const [firstSession] = await window.api.listSessions()
 
-  // 3.1.1 宽窗口采用左侧聊天、右侧会话栏；空会话只显示欢迎区和编辑框。
+  // 3.1.1 宽窗口采用左侧会话栏、右侧聊天工作区；空会话只显示欢迎区和编辑框。
   const workspaceRect = find('#workspace').getBoundingClientRect()
   const sidebarRect = find('#sidebar').getBoundingClientRect()
   if (
@@ -133,10 +133,10 @@ async function testPage() {
     throw new Error('空会话应显示欢迎区')
   }
   if (
-    sidebarRect.left < workspaceRect.right - 1 ||
-    Math.abs(sidebarRect.right - window.innerWidth) > 1
+    Math.abs(sidebarRect.left) > 1 ||
+    sidebarRect.right > workspaceRect.left + 1
   ) {
-    throw new Error('宽窗口的会话列表没有靠右排列')
+    throw new Error('宽窗口的会话列表没有靠左排列')
   }
 
   // 快捷示例只填充编辑框，不自动发送；Shift+Enter 也不能触发请求。
@@ -341,7 +341,7 @@ async function testPage() {
   if (find('#chatSessions').children.length !== 1) throw new Error('页面仍显示已删除的会话')
 }
 
-// 窄窗口复用一个响应式测试页面：右栏变为抽屉，主内容仍不能横向溢出。
+// 窄窗口复用一个响应式测试页面：左侧会话栏变为抽屉，主内容仍不能横向溢出。
 async function testResponsivePage() {
   const find = (selector) => document.querySelector(selector)
   const wait = async (description, predicate) => {
@@ -364,7 +364,7 @@ async function testResponsivePage() {
   const drawerRect = find('#sidebar').getBoundingClientRect()
   if (
     getComputedStyle(find('#sidebar')).position !== 'fixed' ||
-    Math.abs(drawerRect.right - window.innerWidth) > 1 ||
+    Math.abs(drawerRect.left) > 1 ||
     drawerRect.width > window.innerWidth * 0.88 + 1
   ) {
     throw new Error('窄窗口抽屉的位置或宽度不符合布局')

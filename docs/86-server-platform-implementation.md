@@ -26,7 +26,7 @@ Electron / 本地 Python Agent
 | 路径                                | 职责                                                               |
 | ----------------------------------- | ------------------------------------------------------------------ |
 | `server/apps/platform_api`          | FastAPI 入口、Bearer 鉴权、Problem Details、上传、文档、任务、检索 |
-| `server/apps/platform_worker`       | Celery Worker、Markdown/PDF 解析、切片、向量化、Milvus 入库和发布  |
+| `server/apps/platform_worker`       | Celery Worker、Markdown 解析、切片、向量化、Milvus 入库和发布      |
 | `server/services/inference_service` | 必需的推理服务，提供 `/v1/embed` 与 `/v1/rerank`                   |
 | `server/packages/rag_core`          | 标题切片、表格线性化、RRF、Sigmoid、断崖检测等纯算法               |
 | `server/packages/contracts`         | 平台 API 与推理服务的 Pydantic 契约                                |
@@ -101,11 +101,11 @@ npm run dev
 
 接入后的行为：
 
-1. Electron 知识库面板可上传 Markdown 或 PDF。
-2. Electron Main 通过 stdio 把原文件或 base64 交给本地 Python Agent。
+1. Electron 知识库面板可上传 Markdown。
+2. Electron Main 读取 Markdown 文件名和正文，通过 stdio 交给本地 Python Agent。
 3. 本地 Agent 通过 `/v1/workspaces/default/uploads` 完成三步上传并轮询导入任务。
 4. 远程模式下，知识库不作为 `prepare` 阶段的固定前置检索，模型根据问题决定是否调用 `knowledge_search`。
-5. `knowledge_search` 通过 `/v1/workspaces/default/search` 返回片段、来源、页码和引用信息，最终答案仍由本地 Agent 生成。
+5. `knowledge_search` 通过 `/v1/workspaces/default/search` 返回片段、来源和引用信息，最终答案仍由本地 Agent 生成。
 
 ## 6. 服务端流程说明
 
@@ -228,4 +228,4 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/v1/workspaces" -Headers $headers
 6. 商品名、实体名识别集合以及扫描件 OCR 解析器。
 7. Kubernetes、全量 OpenTelemetry、Loki 与 Tempo。
 
-现有 `python/knowledge_service` 旧版单工作区参考服务仍保留，用于本机演示和兼容旧协议。
+现有 `agent/knowledge_service` 旧版单工作区参考服务仍保留，用于本机演示和兼容旧协议。

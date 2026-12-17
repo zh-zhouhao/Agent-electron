@@ -51,12 +51,12 @@ nodes.execute → ToolSession.execute
 返回 nodes.execute → 构造 ToolMessage，对齐 tool_call_id
 ```
 
-想看首轮有没有计算请求，在 `_activate()` 和 `_execute_one()` 下断点。实际的贷款口径与参数约束在 Python 计算函数中。 [session.py](../python/desktop_agent/tools/session.py) · [loan_calculator.py](../python/desktop_agent/tools/loan_calculator.py)
+想看首轮有没有计算请求，在 `_activate()` 和 `_execute_one()` 下断点。实际的贷款口径与参数约束在 Python 计算函数中。 [session.py](../agent/desktop_agent/tools/session.py) · [loan_calculator.py](../agent/desktop_agent/tools/loan_calculator.py)
 
 ## 新增 Skill
 
-1. 在 `python/skills/` 添加 UTF-8 Markdown。文件头填写唯一的 `name`、简短的 `description` 和 `tools`，正文写操作步骤。文本整理类用 `tools: []`。 [纯 Markdown 示例](../python/skills/meeting-summary.md)
-2. 需要确定性计算时，编写参数模型与函数，在 `REGISTRY` 显式注册，再把工具名写入 Markdown 的 `tools`。默认贷款工具名是 `loan-calculator`，已有自定义 Skill 可继续使用登记过的 `calculate-loan-payment`。 [注册表](../python/desktop_agent/tools/skill_catalog.py)
-3. 完整重启客户端后，在 `session.catalog` 检查新技能。文件头无效、名称重复或工具未注册时，执行过程会显示跳过提示。安装版从 `resources/skills` 加载内置技能，也可通过 `SKILLS_DIR` 指定受信任的技能目录。 [贷款 Skill](../python/skills/loan-calculator.md)
+1. 在 `agent/skills/` 添加 UTF-8 Markdown。文件头填写唯一的 `name`、简短的 `description` 和 `tools`，正文写操作步骤。文本整理类用 `tools: []`。 [纯 Markdown 示例](../agent/skills/meeting-summary.md)
+2. 需要确定性计算时，编写参数模型与函数，在 `REGISTRY` 显式注册，再把工具名写入 Markdown 的 `tools`。默认贷款工具名是 `loan-calculator`，已有自定义 Skill 可继续使用登记过的 `calculate-loan-payment`。 [注册表](../agent/desktop_agent/tools/skill_catalog.py)
+3. 完整重启客户端后，在 `session.catalog` 检查新技能。文件头无效、名称重复或工具未注册时，执行过程会显示跳过提示。安装版从 `resources/skills` 加载内置技能，也可通过 `SKILLS_DIR` 指定受信任的技能目录。 [贷款 Skill](../agent/skills/loan-calculator.md)
 
 知识库上传的 Markdown 用于检索；Skill 加载器读取的是单独配置的技能目录。 [知识库导入链路](50-knowledge-and-services.md#上传与检索)

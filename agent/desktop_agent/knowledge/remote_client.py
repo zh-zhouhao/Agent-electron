@@ -15,7 +15,7 @@ from knowledge_core.documents import MarkdownDocument
 from ..network import is_loopback
 
 _WORKSPACE_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
-_MAX_REMOTE_FILE_BYTES = 12 * 1024 * 1024
+_MAX_MARKDOWN_BYTES = 2 * 1024 * 1024
 
 
 class _Model(BaseModel):
@@ -190,22 +190,17 @@ class RemoteDocuments:
             data = {"name": doc.name, "text": doc.text}
             result = await self._request("PUT", f"/documents/{doc.id}", _LegacyDocumentList, data)
             return result.model_dump(mode="json", by_alias=True)["documents"]
-        return await self.import_bytes(doc.name, doc.text.encode("utf-8"), "text/markdown")
-
-    async def import_bytes(self, name: str, data: bytes, content_type: str) -> list[dict]:
-        """按上传会话三步上传，再轮询导入任务状态。"""
-        if not self._uses_v1:
-            raise ValueError("当前知识服务版本不支持二进制文档上传。")
-        if not data or len(data) > _MAX_REMOTE_FILE_BYTES:
-            raise ValueError("企业知识库上传文件为空或超过大小限制。")
+        data = doc.text.encode("utf-8")
+        if not data or len(data) > _MAX_MARKDOWN_BYTES:
+            raise ValueError("企业知识库上传的 Markdown 文档为空或超过大小限制。")
 
         session = await self._request(
             "POST",
             self._workspace_path("/uploads"),
             _UploadSession,
             {
-                "name": name,
-                "contentType": content_type,
+                "name": doc.name,
+                "contentType": "text/markdown",
                 "sizeBytes": len(data),
             },
         )

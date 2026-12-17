@@ -11,7 +11,6 @@ from bs4 import BeautifulSoup
 from .text import normalize_markdown
 
 _HEADING_RE = re.compile(r"^\s*(#{1,6})\s+(.+?)\s*$")
-_PAGE_MARKER_RE = re.compile(r"^\s*<!--\s*page:(\d+)\s*-->\s*$")
 _FENCE_RE = re.compile(r"^\s*(```|~~~)")
 _HTML_TABLE_RE = re.compile(r"<table\b.*?</table>", re.IGNORECASE | re.DOTALL)
 _MD_TABLE_RE = re.compile(
@@ -38,14 +37,12 @@ _SENTENCE_SEPARATORS = (
 
 @dataclass(frozen=True, slots=True)
 class Chunk:
-    """进入向量索引的最小片段，保留标题路径与页码来源。"""
+    """进入向量索引的最小片段，保留标题路径和顺序。"""
 
     index: int
     title: str
     parent_title: str
     content: str
-    page_start: int | None = None
-    page_end: int | None = None
 
 
 def build_chunk_id(document_id: str, version: int, chunk_index: int) -> str:
@@ -133,11 +130,11 @@ def split_markdown(
     max_chars: int = 1000,
     min_chars: int = 500,
 ) -> list[Chunk]:
-    """按标题切片，再拆长段、合并同源短段，并保留页码与标题路径。
+    """按标题切片，再拆长段、合并同源短段，并保留标题路径。
 
     步骤：
     1. 规范化正文并扫描标题，同时忽略代码块中的 `#`。
-    2. 按一级到六级标题形成章节，记录父标题和页码范围。
+    2. 按一级到六级标题形成章节，记录父标题。
     3. 对超长章节按段落和句末递归切分。
     4. 对同一父标题下的过短章节做贪心合并。
     5. 为最终片段生成稳定顺序号与引用所需元数据。
@@ -165,8 +162,6 @@ def split_markdown(
                 title=section.title,
                 parent_title=section.parent_title,
                 content=content,
-                page_start=section.page_start,
-                page_end=section.page_end,
             )
         )
     if not chunks:
@@ -179,8 +174,6 @@ class _Section:
     title: str
     parent_title: str
     body: str
-    page_start: int | None = None
-    page_end: int | None = None
 
 
 def _split_sections(markdown: str) -> list[_Section]:
@@ -188,7 +181,6 @@ def _split_sections(markdown: str) -> list[_Section]:
     hierarchy = [""] * 7
     current_title = ""
     current_level = 0
-    current_page: int | None = None
     body: list[str] = []
     sections: list[_Section] = []
     in_fence = False
@@ -208,8 +200,6 @@ def _split_sections(markdown: str) -> list[_Section]:
                 title=title,
                 parent_title=parent or title,
                 body=content,
-                page_start=current_page,
-                page_end=current_page,
             )
         )
 
@@ -217,12 +207,6 @@ def _split_sections(markdown: str) -> list[_Section]:
         if _FENCE_RE.match(line):
             in_fence = not in_fence
             body.append(line)
-            continue
-        page_match = _PAGE_MARKER_RE.match(line) if not in_fence else None
-        if page_match:
-            flush()
-            body = []
-            current_page = int(page_match.group(1))
             continue
         heading = _HEADING_RE.match(line) if not in_fence else None
         if heading:
@@ -237,7 +221,7 @@ def _split_sections(markdown: str) -> list[_Section]:
         body.append(line)
     flush()
 
-    # 只有标题或页码标记而没有正文的章节不进入索引，避免生成只有标题的噪声向量。
+    # 只有标题而没有正文的章节不进入索引，避免生成只有标题的噪声向量。
     return [section for section in sections if section.body.strip()]
 
 
@@ -249,7 +233,7 @@ def _split_long_section(section: _Section, max_chars: int) -> list[_Section]:
     title = section.title if len(section.title) <= 50 else section.title[:50]
     prefix_length = len(title) + 2
     if prefix_length + len(body) <= max_chars:
-        return [_Section(title, section.parent_title, body, section.page_start, section.page_end)]
+        return [_Section(title, section.parent_title, body)]
 
     budget = max(120, max_chars - prefix_length)
     pieces = _recursive_split(body, budget)
@@ -258,8 +242,6 @@ def _split_long_section(section: _Section, max_chars: int) -> list[_Section]:
             title=f"{title} - {index + 1}" if len(pieces) > 1 else title,
             parent_title=section.parent_title,
             body=piece,
-            page_start=section.page_start,
-            page_end=section.page_end,
         )
         for index, piece in enumerate(pieces)
         if piece.strip()
@@ -317,8 +299,6 @@ def _merge_short_sections(
         within_budget = len(current.title) + 2 + len(combined_body) <= max_chars
         if same_source and len(current.body.strip()) < min_chars and within_budget:
             current.body = combined_body
-            if current.page_end is None:
-                current.page_end = candidate.page_end
             continue
         merged.append(current)
         current = candidate

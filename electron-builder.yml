@@ -20,7 +20,7 @@ extraResources:
       - mcp-server*
   - from: .packaging/agent/desktop-agent
     to: agent
-  - from: python/skills
+  - from: agent/skills
     to: skills
     filter:
       - '*.md'

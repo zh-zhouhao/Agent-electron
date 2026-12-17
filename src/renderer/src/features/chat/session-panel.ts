@@ -9,7 +9,7 @@ interface SessionPanel {
   resetSearch(): void
 }
 
-/** 右栏只负责选择操作对象。所有读写由聊天控制器按顺序执行。 */
+/** 左侧会话栏只负责选择操作对象。所有读写由聊天控制器按顺序执行。 */
 export function createSessionPanel(
   onAction: (action: SessionAction, id?: string) => void
 ): SessionPanel {

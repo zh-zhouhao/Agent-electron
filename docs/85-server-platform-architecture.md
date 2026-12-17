@@ -24,7 +24,7 @@
 ```mermaid
 flowchart TB
     subgraph Client["Electron 桌面客户端"]
-        UI["Renderer<br/>聊天 / 知识库上传 / 任务进度"]
+        UI["Renderer<br/>左侧会话栏 / 聊天 / Markdown 知识库 / 任务进度"]
         Preload["Preload<br/>受控 window.api"]
         Main["Electron Main<br/>窗口 / IPC / 服务配置 / 凭据"]
         Agent["本地 Python Agent<br/>LangGraph 主循环 / 工具调度"]
@@ -69,11 +69,13 @@ flowchart TB
 2. 客户端增加企业知识库配置、文档上传入口、导入进度展示和引用展示。
 3. 本地 Agent 增加 `knowledge_search` 远程知识工具，通过服务端 `/v1/search` 获取证据。
 4. 服务端提供文档上传、列表、删除、重建索引和版本管理能力。
-5. 服务端 `platform-worker` 完成 PDF 与 Markdown 解析、切片、向量化和 Milvus 入库。
+5. 服务端 `platform-worker` 完成 Markdown 解析、切片、向量化和 Milvus 入库。
 6. 服务端 `platform-api` 完成固定 RAG 检索、RRF 融合、重排、断崖检测和引用输出。
 7. 服务端提供导入任务状态、SSE 进度、取消和重试能力。
 8. 服务端实现并部署 `inference-service`，统一提供 Embedding 与 Reranker 推理接口。
 9. 服务端使用 Docker Compose 部署 PostgreSQL、Redis、Milvus、etcd、MinIO、`platform-api`、`platform-worker` 和 `inference-service`。
+
+第一期文档导入只支持 Markdown（`.md` 和 `.markdown`）。PDF 解析、PDF 转 Markdown 和扫描件 OCR 暂不开发。
 
 以下能力明确放在后续阶段。
 
@@ -113,7 +115,7 @@ flowchart TB
 服务端第一期只承担以下职责。
 
 1. 文档上传、版本、软删除、重建索引和文档查询。
-2. PDF 与 Markdown 解析、清洗、切片、向量化和索引发布。
+2. Markdown 解析、清洗、切片、向量化和索引发布。
 3. 导入任务状态、进度事件、取消、重试和失败记录。
 4. 固定 RAG 查询流程，包括查询改写、混合检索、RRF、重排、断崖检测和引用整理。
 5. 稠密向量、稀疏向量、文档元数据和原始文件的持久化。
@@ -187,21 +189,21 @@ Renderer 不接触服务端访问令牌、模型密钥、远程地址和任意�
 
 ### 3.2 服务连接与凭据
 
-1. Electron Main 保存 `serverUrl`、默认 `workspaceId` 和访问令牌。
-2. 访问令牌存入操作系统凭据库或受控配置文件，不写入日志和普通聊天记录。
-3. Electron Main 通过 stdio 控制消息把短期访问令牌和服务能力下发给本地 Agent。
-4. 本地 Agent 的 `RemoteKnowledgeProvider` 使用该令牌调用服务端 `/v1/search`。
-5. 文档上传和管理操作由 Electron Main 直接调用服务端 HTTPS API。
-6. 令牌失效时 Electron Main 负责刷新或提示重新登录。
+1. Electron Main 通过受控子进程环境向本地 Agent 传入 `KNOWLEDGE_API_URL`、`KNOWLEDGE_API_TOKEN` 和 `KNOWLEDGE_WORKSPACE_ID`。
+2. 访问令牌不写入日志、普通聊天记录或前端页面。
+3. 本地 Agent 的 `RemoteDocuments` 使用该令牌调用 `/v1` 上传、文档、任务和检索接口。
+4. Electron 界面通过本地 Agent 的 `knowledge.import`、`knowledge.list`、`knowledge.delete` 命令管理文档。
+5. `KNOWLEDGE_WORKSPACE_ID` 留空时使用旧版单工作区 `/documents` 协议，配置后启用新版 `/v1` 企业知识库协议。
+6. 后续阶段引入 OIDC 后，由 Electron Main 负责令牌刷新和短期访问令牌下推。
 
 ### 3.3 本地 Agent 接入知识工具
 
-1. 在 `desktop_agent/knowledge/remote_client.py` 基础上拆分传输、认证、错误映射和响应转换。
-2. 增加 `RemoteKnowledgeProvider`，统一封装 `/v1/search`、文档列表和任务查询。
-3. 在 ToolHub 中注册 `knowledge_search` 工具，参数包括 `query`、`limit` 和可选过滤条件。
-4. 远端知识工具只在企业模式开启，工具描述和参数结构在客户端本地定义，或由客户端读取 `/v1/capabilities` 后校验。
-5. 工具结果转换为包含文档名、版本、页码、标题路径、片段正文、分数和引用的结构化块。
-6. 工具调用支持超时、取消、有限重试和熔断，错误返回可诊断摘要。
+1. `RemoteDocuments` 兼容旧版 `/documents` 和新版 `/v1` 协议，负责上传会话、文档列表、删除、检索和导入任务轮询。
+2. ToolHub 注册 `knowledge_search` 工具，参数包括 `query` 和 `limit`，本地模式与企业模式共用同一入口。
+3. 本机模式保留 `prepare` 阶段的自动检索，同时提供 `knowledge_search` 工具。
+4. 企业模式不在 `prepare` 阶段固定预取，模型根据问题决定是否调用 `knowledge_search`。
+5. 工具结果转换为包含文档名、版本、标题路径、片段正文、RRF 分数、重排分数和引用信息的结构化块。
+6. 工具调用支持超时、取消、有限重试和明确错误摘要。
 7. 保留现有 `calculator`、`get-current-time`、Skill、Function Calling 和 stdio MCP 执行链路。
 
 第一期 ToolHub 不合并服务端动态下发的任意工具目录。远程工具治理和动态工具注册放到后续 MCP Gateway 阶段。
@@ -214,14 +216,15 @@ Renderer 不接触服务端访问令牌、模型密钥、远程地址和任意�
 4. 两种知识模式明确隔离，不同时把本地知识片段和企业知识片段混入同一次检索结果。
 5. 服务端不可用时，本地 Agent 继续普通聊天和本地工具，`knowledge_search` 返回明确的服务不可用状态。
 
-### 3.5 客户端改造清单
+### 3.5 后续客户端完善清单
+
+第一期已经完成环境变量接入、Markdown 上传、远程检索和引用返回。后续完善项包括：
 
 1. 增加企业知识库设置页，支持配置服务地址、工作空间、令牌和连接测试。
-2. 复用现有知识库上传入口，在远程模式下调用服务端上传 API 和导入任务接口。
-3. 增加导入任务进度、阶段、失败原因、取消和重试界面。
-4. 在聊天消息中展示服务端返回的引用来源和诊断摘要。
-5. 扩展 Preload API 类型，增加远程连接、文档、任务和检索相关方法。
-6. 保持离线打包和本地工具可用，服务端依赖只影响企业知识功能。
+2. 增加导入任务阶段进度、失败原因、取消和重试界面。
+3. 在聊天消息中展示更完整的引用来源和诊断摘要。
+4. 增加远程连接与工作空间切换的 Preload API 类型。
+5. 保持离线打包和本地工具可用，服务端依赖只影响企业知识功能。
 
 ## 4. 服务端设计
 
@@ -249,7 +252,7 @@ Renderer 不接触服务端访问令牌、模型密钥、远程地址和任意�
 | `search`      | 固定 RAG 查询流程，返回片段证据、引用和诊断信息 |
 | `health`      | 存活检查、就绪检查和基础指标                    |
 
-现有 `python/knowledge_service` 的单工作区参考服务可以作为 `platform-api` 的起点，先保留已有接口经验，再逐步替换为 PostgreSQL、MinIO 和 Milvus 实现。
+现有 `agent/knowledge_service` 的单工作区参考服务可以作为 `platform-api` 的起点，先保留已有接口经验，再逐步替换为 PostgreSQL、MinIO 和 Milvus 实现。
 
 ### 4.3 固定导入流水线
 
@@ -276,8 +279,8 @@ UPLOADED
 1. API 创建上传会话并写入临时对象，完成后生成文档版本和导入任务。
 2. 任务通过事务 Outbox 或幂等队列消息进入 Redis。
 3. Worker 领取任务并写入租约和心跳，任务权威状态保存在 PostgreSQL。
-4. 校验文件类型、大小、编码和压缩安全，执行 Markdown 或 PDF 解析。
-5. 生成规范化 Markdown、标题层级、页码、表格和图片引用。
+4. 校验文件类型、大小、编码和压缩安全，执行 Markdown 解析。
+5. 生成规范化 Markdown，保留标题层级、表格线性化文本和图片链接。
 6. 按标题层级和长度切片，生成稳定 `chunk_id` 和内容摘要。
 7. 调用 Embedding 服务生成稠密向量和稀疏向量。
 8. 将向量写入带代次的 staged Milvus 集合。
@@ -409,7 +412,7 @@ audit_events
 
 | 桶                | 内容                          | 策略                             |
 | ----------------- | ----------------------------- | -------------------------------- |
-| `kb-raw`          | 原始 PDF、Markdown            | 版本化、服务端加密、限制直接访问 |
+| `kb-raw`          | 原始 Markdown                 | 版本化、服务端加密、限制直接访问 |
 | `kb-normalized`   | 解析后的 Markdown 和结构 JSON | 内部读取、短期签名               |
 | `kb-assets`       | 文档图片、表格截图            | 内容类型检查、短期签名           |
 | `doc-exports`     | 报告和导出文件                | 生命周期、下载审计               |
@@ -492,11 +495,9 @@ audit_events
   "matches": [
     {
       "documentId": "doc_123",
-      "documentName": "RS-12 使用手册.pdf",
+      "documentName": "RS-12 使用手册.md",
       "version": 3,
       "chunkId": "chunk_0081",
-      "pageStart": 12,
-      "pageEnd": 12,
       "titlePath": ["测量操作", "直流电压"],
       "text": "将旋转开关置于 DCV 档位……",
       "denseScore": 0.81,
@@ -601,7 +602,7 @@ profile dev
 ### 8.3 上传与数据安全
 
 1. 校验文件类型、大小、编码、文件魔数和压缩比。
-2. PDF 和 Office 解析运行在隔离、无网络、只读根文件系统的容器中。
+2. 文档解析运行在隔离、无网络、只读根文件系统的容器中。
 3. 设置 CPU、内存、进程数、临时磁盘和执行时长限制。
 4. 上传文件先进入隔离区域，校验通过后才能发布。
 5. 文件名只作为展示字段，不参与服务器路径拼接。
@@ -625,7 +626,7 @@ profile dev
 ```text
 electron-app/
 ├─ src/                               Electron 客户端
-├─ python/
+├─ agent/
 │  ├─ desktop_agent/                  本地唯一主 Agent
 │  ├─ skills/                         随客户端分发的 Skill
 │  └─ tests/
@@ -646,7 +647,7 @@ electron-app/
 │  │  └─ platform_worker/
 │  │     ├─ celery_app.py             Celery 配置
 │  │     ├─ pipeline.py               固定导入状态机
-│  │     ├─ parsers.py                Markdown 与 PDF 解析
+│  │     ├─ parsers.py                Markdown 解析
 │  │     └─ tasks.py                  Celery 任务入口
 │  ├─ packages/
 │  │  ├─ rag_core/                    切片、RRF、断崖检测、引用算法
@@ -697,7 +698,7 @@ infrastructure
 
 | 能力                             | 落地阶段 | 说明                                               |
 | -------------------------------- | -------- | -------------------------------------------------- |
-| 上传、解析、语义切片             | 阶段 1   | 支持 Markdown 与基础 PDF 文本解析                  |
+| 上传、解析、语义切片             | 阶段 1   | 支持 Markdown 文本解析                             |
 | 图片提取与对象存储               | 阶段 1/2 | 阶段 1 保存基础资源，阶段 2 完善图片清洗和页面引用 |
 | BGE-M3 稠密与稀疏嵌入            | 阶段 1   | 由 `inference-service` 统一提供                    |
 | Milvus 混合检索、RRF、Reranker   | 阶段 1   | 断崖检测和引用校验同期实现                         |
@@ -722,7 +723,7 @@ infrastructure
 
 1. 客户端在服务端关闭时可以正常聊天、使用计算器和本地 MCP。
 2. 客户端可以配置服务地址与令牌，完成连接测试。
-3. 通过 Electron 界面可以上传 Markdown 或 PDF 到服务端知识库。
+3. 通过 Electron 界面可以上传 Markdown 到服务端知识库。
 4. 上传后可以看到解析、切片、向量化和入库进度。
 5. Worker 强制退出后任务可以从最近检查点重试，不产生重复索引。
 6. 同一文件重复上传命中幂等规则，文档版本和索引代次保持一致。

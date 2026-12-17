@@ -7,10 +7,7 @@ import { ChatService, type ChatStream } from '../../src/main/application/chat/ch
 import { KnowledgeService } from '../../src/main/application/knowledge/knowledge-service'
 import { SessionService } from '../../src/main/application/sessions/session-service'
 import { TaskManager } from '../../src/main/application/tasks/task-manager'
-import {
-  readKnowledgeFile,
-  readMarkdown
-} from '../../src/main/infrastructure/filesystem/markdown-reader'
+import { readMarkdown } from '../../src/main/infrastructure/filesystem/markdown-reader'
 import { SessionStore } from '../../src/main/infrastructure/persistence/session-store'
 import type { KnowledgeSnapshot } from '../../src/shared/types/knowledge'
 
@@ -148,38 +145,4 @@ test('导入前拒绝错误格式、超限和无效编码，合法 Markdown 仅�
   writeFileSync(path, '\uFEFF# 办公手册')
   assert.equal(await knowledge.importFile(path), snapshot)
   assert.deepEqual(sent, [{ name: '手册.md', text: '# 办公手册' }])
-})
-
-test('读取 PDF 时校验文件头并通过 base64 发送，其他扩展名在上传前拒绝', async (t) => {
-  const dir = createDirectory(t)
-  const path = join(dir, 'manual.pdf')
-  const bytes = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n')
-  writeFileSync(path, bytes)
-
-  const document = await readKnowledgeFile(path)
-  assert.equal(document.name, 'manual.pdf')
-  assert.equal(document.contentType, 'application/pdf')
-  assert.deepEqual(Buffer.from(document.contentBase64!, 'base64'), bytes)
-
-  const sent: unknown[] = []
-  const snapshot: KnowledgeSnapshot = { mode: 'remote', documents: [] }
-  const knowledge = new KnowledgeService(
-    {
-      listKnowledge: async () => snapshot,
-      deleteKnowledge: async () => snapshot,
-      importKnowledge: async (payload) => {
-        sent.push(payload)
-        return snapshot
-      }
-    },
-    readKnowledgeFile
-  )
-  assert.equal(await knowledge.importFile(path), snapshot)
-  assert.equal((sent[0] as { contentType: string }).contentType, 'application/pdf')
-
-  const invalid = join(dir, 'broken.pdf')
-  writeFileSync(invalid, 'not a pdf')
-  await assert.rejects(readKnowledgeFile(invalid), /PDF/)
-  writeFileSync(join(dir, 'manual.txt'), 'plain text')
-  await assert.rejects(readKnowledgeFile(join(dir, 'manual.txt')), /Markdown 或 PDF/)
 })

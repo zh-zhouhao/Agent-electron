@@ -2,7 +2,7 @@
 
 from pathlib import PurePosixPath
 
-SUPPORTED_EXTENSIONS = frozenset({".md", ".markdown", ".pdf"})
+SUPPORTED_EXTENSIONS = frozenset({".md", ".markdown"})
 MARKDOWN_CONTENT_TYPES = frozenset(
     {"text/markdown", "text/x-markdown", "text/plain", "application/octet-stream"}
 )
@@ -17,18 +17,16 @@ def validate_document_name(name: str) -> str:
         raise ValueError("文档名称不能包含路径或特殊字符")
     suffix = PurePosixPath(cleaned).suffix.casefold()
     if suffix not in SUPPORTED_EXTENSIONS:
-        raise ValueError("仅支持 Markdown 或 PDF 文档")
+        raise ValueError("仅支持 Markdown 文档")
     return cleaned
 
 
 def validate_content_type(name: str, content_type: str | None) -> str:
-    """根据扩展名选择规范 MIME，忽略客户端伪造的正文类型。"""
-    suffix = PurePosixPath(name).suffix.casefold()
-    if suffix == ".pdf":
-        return "application/pdf"
+    """知识库当前只接收 Markdown，统一规范 MIME 类型。"""
+    del name
     normalized = (content_type or "").split(";", 1)[0].strip().casefold()
-    if normalized in MARKDOWN_CONTENT_TYPES:
-        return "text/markdown"
+    if normalized and normalized not in MARKDOWN_CONTENT_TYPES:
+        raise ValueError("仅支持 text/markdown 内容类型")
     return "text/markdown"
 
 

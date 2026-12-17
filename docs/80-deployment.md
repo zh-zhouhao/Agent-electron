@@ -48,14 +48,14 @@ npm run package:win
 
 第一期企业知识库平台位于 `server/`，提供 PostgreSQL 元数据、MinIO 对象存储、Milvus 混合检索、Celery 导入 Worker 和必需的 `inference-service`。完整启动步骤、客户端配置和验证命令见 [企业知识库服务端实现与运行指南](86-server-platform-implementation.md)。 [服务端架构设计](85-server-platform-architecture.md)
 
-本机单工作区演示仍可使用下方 `python/knowledge_service` 参考服务。旧版服务面向受信任的单工作区，凭据持有者可读取、替换和删除该工作区文档。服务目录与客户端 `userData` 分开。多台客户端使用时，可将服务部署到服务器，通过企业 HTTPS 反向代理提供访问。 [接口契约与企业接入待办](50-knowledge-and-services.md#共享知识服务-http-契约)
+本机单工作区演示仍可使用下方 `agent/knowledge_service` 参考服务。旧版服务面向受信任的单工作区，凭据持有者可读取、替换和删除该工作区文档。服务目录与客户端 `userData` 分开。多台客户端使用时，可将服务部署到服务器，通过企业 HTTPS 反向代理提供访问。 [接口契约与企业接入待办](50-knowledge-and-services.md#共享知识服务-http-契约)
 
 ### 终端 A · 启动服务
 
 使用 PowerShell 7，从仓库根目录执行。选择一个独立、非空、不含空格的随机 ASCII 凭据。示例仅监听本机。
 
 ```powershell
-Set-Location python
+Set-Location agent
 $env:KNOWLEDGE_SERVICE_DIR = Join-Path $env:LOCALAPPDATA 'AgentKnowledgeService'
 $env:KNOWLEDGE_SERVICE_TOKEN = Read-Host '知识服务访问凭据' -MaskInput
 uv run --locked --group service uvicorn knowledge_service.app:create_app --factory --host 127.0.0.1 --port 8787 --workers 1

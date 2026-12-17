@@ -1,4 +1,4 @@
-"""验证新版企业知识库 /v1 协议、二进制上传和 knowledge_search 本地工具。"""
+"""验证新版企业知识库 /v1 协议、Markdown 上传和 knowledge_search 本地工具。"""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 from langchain_core.messages import AIMessage
+from pydantic import ValidationError
 
 from desktop_agent.ipc.protocol import Document
 from desktop_agent.knowledge import KnowledgeBase
@@ -124,55 +125,6 @@ async def test_v1_upload_poll_search_and_delete_contract(v1_remote):
     assert ("POST", "/v1/workspaces/default/search") in calls
 
 
-async def test_v1_pdf_upload_reports_terminal_import_failure(v1_remote):
-    pdf = b"%PDF-1.4\nhello"
-    uploaded = {}
-
-    def respond(request: httpx.Request) -> httpx.Response:
-        path = request.url.path
-        if request.method == "POST" and path.endswith("/uploads"):
-            uploaded["payload"] = json.loads(request.content)
-            return httpx.Response(
-                201,
-                json={"uploadId": "pdf-up", "expiresAt": "2099-01-01T00:00:00Z"},
-            )
-        if request.method == "PUT":
-            uploaded["bytes"] = request.content
-            return httpx.Response(
-                200,
-                json={
-                    "uploadId": "pdf-up",
-                    "receivedBytes": len(pdf),
-                    "sha256": hashlib.sha256(pdf).hexdigest(),
-                },
-            )
-        if request.method == "POST":
-            return httpx.Response(
-                200,
-                json={
-                    "uploadId": "pdf-up",
-                    "documentId": "doc-pdf",
-                    "version": 1,
-                    "jobId": "job-pdf",
-                    "status": "QUEUED",
-                },
-            )
-        return httpx.Response(
-            200,
-            json={
-                "id": "job-pdf",
-                "status": "FAILED",
-                "errorMessage": "PDF 未提取到文本，扫描件需要 OCR",
-            },
-        )
-
-    knowledge = v1_remote(respond)
-    with pytest.raises(ValueError, match="文档导入失败（FAILED）"):
-        await knowledge.import_bytes("scan.pdf", pdf, "application/pdf")
-    assert uploaded["payload"]["contentType"] == "application/pdf"
-    assert uploaded["bytes"] == pdf
-
-
 async def test_knowledge_tool_is_discovered_and_returns_citations(tmp_path, monkeypatch):
     for key in ("MCP_SERVER_PATH", "MCP_CPP_EXE", "MCP_CPP_CONFIG_EXE", "MCP_REMOTE_URL"):
         monkeypatch.delenv(key, raising=False)
@@ -239,12 +191,8 @@ async def test_remote_mode_does_not_prefetch_before_model_decides(tmp_path, monk
         await agent.close()
 
 
-def test_document_protocol_accepts_markdown_or_base64():
+def test_document_protocol_requires_markdown_text():
     markdown = Document.model_validate({"name": "a.md", "text": "# A"})
     assert markdown.text == "# A"
-    pdf = Document.model_validate(
-        {"name": "a.pdf", "contentBase64": "JVBERi0=", "contentType": "application/pdf"}
-    )
-    assert pdf.contentBase64
-    with pytest.raises(ValueError):
+    with pytest.raises(ValidationError):
         Document.model_validate({"name": "a.md"})

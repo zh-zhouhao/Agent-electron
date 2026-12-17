@@ -4,7 +4,7 @@
 
 ## C++ 程序从哪里启动
 
-Electron 启动 Python 时传入宿主目录。开发版用 `AGENT_PROJECT_DIR`，安装版用 `AGENT_RESOURCES_DIR`。`ToolHub` 初始化时调用 `resolve_mcp_server()` 选出可执行文件，`StdioTransport` 在首次发现本地工具时启动它。后续请求复用子进程。 [server_path.py](../python/desktop_agent/tools/mcp/server_path.py) · [transports.py](../python/desktop_agent/tools/mcp/transports.py)
+Electron 启动 Python 时传入宿主目录。开发版用 `AGENT_PROJECT_DIR`，安装版用 `AGENT_RESOURCES_DIR`。`ToolHub` 初始化时调用 `resolve_mcp_server()` 选出可执行文件，`StdioTransport` 在首次发现本地工具时启动它。后续请求复用子进程。 [server_path.py](../agent/desktop_agent/tools/mcp/server_path.py) · [transports.py](../agent/desktop_agent/tools/mcp/transports.py)
 
 | 场景            | 查找顺序                                                                     |
 | --------------- | ---------------------------------------------------------------------------- |
@@ -54,7 +54,7 @@ Python
          ⇠ child.stdout.readline() ← C++ std::cout + flush
 ```
 
-工具定义在 `McpClient._schemas()` 中转换成模型所需的 `parameters`。调试工具列表可在 `discover()` 下断点，核对实际请求可看 `exchange()`。进入 C++ 后，在 `Server::callTool()` 检查工具名和参数。 [client.py](../python/desktop_agent/tools/mcp/client.py) · [stdio_server.cpp](../native/mcp-server/src/transport/stdio_server.cpp) · [mcp_server.cpp](../native/mcp-server/src/protocol/mcp_server.cpp)
+工具定义在 `McpClient._schemas()` 中转换成模型所需的 `parameters`。调试工具列表可在 `discover()` 下断点，核对实际请求可看 `exchange()`。进入 C++ 后，在 `Server::callTool()` 检查工具名和参数。 [client.py](../agent/desktop_agent/tools/mcp/client.py) · [stdio_server.cpp](../native/mcp-server/src/transport/stdio_server.cpp) · [mcp_server.cpp](../native/mcp-server/src/protocol/mcp_server.cpp)
 
 ## stdio 消息和编号
 

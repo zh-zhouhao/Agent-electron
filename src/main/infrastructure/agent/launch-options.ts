@@ -57,7 +57,7 @@ export function agentLaunchOptions(): LaunchOptions {
   // 1. 根据主程序位置定位资源。使用绝对路径，使快捷方式的启动目录不影响加载。
   const root = app.isPackaged ? process.resourcesPath : app.getAppPath()
   const windows = process.platform === 'win32'
-  const cwd = join(root, app.isPackaged ? 'agent' : 'python')
+  const cwd = join(root, 'agent')
   const executable = app.isPackaged
     ? join(cwd, windows ? 'desktop-agent.exe' : 'desktop-agent')
     : join(cwd, '.venv', windows ? 'Scripts/python.exe' : 'bin/python')

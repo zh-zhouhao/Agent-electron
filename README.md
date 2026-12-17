@@ -33,8 +33,8 @@
 
 <p align="center">
   <img
-    src="./docs/assets/screenshots/workspace-light.png"
-    alt="Agent Desk 桌面工作台：顶部快捷示例、居中输入区与右侧会话列表"
+    src="./docs/images/workspace-light.png"
+    alt="Agent Desk 桌面工作台：左侧会话列表、顶部快捷示例与居中输入区"
     width="100%"
   />
 </p>
@@ -53,7 +53,7 @@ Agent Desk 是一个可以直接运行、便于调试、适合继续扩展的本
 
 | 模块             | 已实现能力                                                                                       |
 | ---------------- | ------------------------------------------------------------------------------------------------ |
-| 桌面前端         | 左侧聊天工作区、右侧会话列表、快捷示例、知识库入口、主动画、深浅主题与窄屏抽屉                   |
+| 桌面前端         | 左侧会话列表、右侧聊天工作区、快捷示例、知识库入口、主动画、深浅主题与窄屏抽屉                   |
 | 会话交互         | 新建、切换、搜索、删除、清空、草稿保留、`/clear`、Markdown 回复、答案复制与执行过程折叠          |
 | 流式任务         | 分片渲染、步骤事件、停止生成、任务状态、超时控制、请求隔离与迟到事件处理                         |
 | Agent 编排       | Python LangGraph 工作流，包含检索、模型决策、工具执行、反思、最终生成和轮数上限                  |
@@ -77,20 +77,20 @@ Agent Desk 是一个可以直接运行、便于调试、适合继续扩展的本
 
 回答正文与工具执行过程分层展示。用户可以展开步骤查看 Skill 激活、工具调用和知识库来源，输入区支持自动增高与流式停止。
 
-![Agent 回答、可展开执行过程与右侧会话列表](./docs/assets/screenshots/agent-conversation.png)
+![Agent 回答、可展开执行过程与左侧会话列表](./docs/images/agent-conversation.png)
 
 ### 深色主题
 
 浅色与深色主题共享同一套语义变量，切换结果保存在本机。
 
-![Agent Desk 深色主题](./docs/assets/screenshots/workspace-dark.png)
+![Agent Desk 深色主题](./docs/images/workspace-dark.png)
 
 ## 技术架构
 
 ```mermaid
 flowchart LR
     subgraph Desktop["Electron 桌面端"]
-        UI["Renderer<br/>TypeScript UI"]
+        UI["Renderer<br/>左侧会话栏 · 右侧聊天工作区"]
         Preload["Preload<br/>受控 API"]
         Main["Main Process<br/>IPC · Session · Task"]
         UI --> Preload --> Main
@@ -100,7 +100,7 @@ flowchart LR
         Stdio["Stdio Server<br/>JSON Lines"]
         Graph["LangGraph<br/>Agent Workflow"]
         Model["LangChain<br/>Model Adapter"]
-        Tools["ToolHub<br/>Skill · Function Calling"]
+        Tools["ToolHub<br/>Skill · Function Calling · knowledge_search"]
         Rag["Knowledge Base<br/>RAG"]
     end
 
@@ -108,7 +108,17 @@ flowchart LR
         LLM["DeepSeek / OpenAI-compatible API"]
         MCP["C++ MCP Server<br/>stdio"]
         Store["SQLite + sqlite-vec"]
-        Remote["Remote Knowledge Service"]
+    end
+
+    subgraph Server["企业知识库服务端 server/"]
+        API["platform-api<br/>上传 · 文档 · 任务 · 固定 RAG"]
+        Worker["platform-worker<br/>Markdown 解析 · 切片 · 向量化"]
+        Infer["inference-service<br/>Embedding · Reranker"]
+        Data["PostgreSQL · Redis · Milvus · MinIO"]
+        API --> Data
+        Worker --> Data
+        API --> Infer
+        Worker --> Infer
     end
 
     Main <-->|"stdin / stdout"| Stdio
@@ -116,16 +126,17 @@ flowchart LR
     Graph --> Model --> LLM
     Graph --> Tools
     Tools --> MCP
+    Tools -->|"knowledge_search"| Rag
     Graph --> Rag
     Rag --> Store
-    Rag -.->|"可选"| Remote
+    Rag -.->|"企业模式 /v1"| API
 ```
 
 - **Electron 与 TypeScript** 负责桌面窗口、会话视图、IPC 安全边界、任务状态和用户交互。
 - **Python、LangGraph 与 LangChain** 负责 Agent 状态机、模型调用、流式事件、工具决策和反思。
 - **Skill 与 Function Calling** 负责操作说明和确定性计算，模型决定调用，程序负责执行。
 - **MCP** 让 Agent 通过统一协议连接 C++ 外部工具，工具通信使用 stdio，不开放额外端口。
-- **RAG** 负责 Markdown 文档切片、向量检索、来源回传和本机或远程存储切换。
+- **RAG** 负责 Markdown 文档切片、向量检索、来源回传，以及本机 SQLite 与企业服务端的切换。
 
 每个模块的职责、调用内容和调试断点都可以沿文档继续深入。
 
@@ -166,7 +177,7 @@ npm run dev
 | 点击顶部「房贷计算」并发送                                     | 观察 `activate-skill`、`loan-calculator`、函数计算和反思步骤  |
 | 提问“请整理会议纪要，会议决定周五发布，负责人小陈”             | `meeting-summary` 是纯 Markdown Skill，激活后由模型按说明整理 |
 | 生成期间点击停止按钮                                           | 已显示内容保留在页面，取消的请求不写入会话历史                |
-| 在右侧会话栏新建、搜索、切换、清空或删除会话                   | 草稿和消息按会话隔离，删除与清空操作经过确认                  |
+| 在左侧会话栏新建、搜索、切换、清空或删除会话                   | 草稿和消息按会话隔离，删除与清空操作经过确认                  |
 
 模型会自行决定是否需要工具。需要稳定的 `Activate → Execute → Reflect` 结果时，可以运行 `npm run agent:test` 查看固定模型响应覆盖的全部分支。
 
@@ -179,11 +190,19 @@ electron-app/
 │  ├─ preload/              contextBridge 安全 API 与类型声明
 │  ├─ renderer/             Agent Desk 页面、组件、样式与交互控制器
 │  └─ shared/               主进程、预加载与渲染进程共享的数据契约
-├─ python/
+├─ agent/
 │  ├─ desktop_agent/        LangGraph 工作流、模型适配、Skill、工具、MCP 与 RAG
 │  ├─ knowledge_core/       Markdown 切片、SQLite 向量索引与检索
-│  ├─ knowledge_service/    可选的共享知识库 HTTP 服务
+│  ├─ knowledge_service/    旧版单工作区知识服务（兼容保留）
 │  └─ tests/                Python 单元与集成测试
+├─ server/                  企业知识库服务端
+│  ├─ apps/platform_api/    上传、文档、任务、固定 RAG API
+│  ├─ apps/platform_worker/ Markdown 解析、切片、向量化与入库
+│  ├─ services/inference_service/ Embedding 与 Reranker 推理
+│  ├─ packages/rag_core/    切片、RRF、断崖检测算法
+│  ├─ packages/platform_infra/ PostgreSQL、MinIO、Milvus 与推理适配
+│  ├─ compose/              Docker Compose 与环境模板
+│  └─ migrations/           PostgreSQL 迁移
 ├─ native/mcp-server/       C++ MCP Server 与 stdio 工具实现
 ├─ scripts/                 原生构建、Agent 打包、安装包验证与桌面端测试
 ├─ docs/                    架构、调用链、调试、部署与示例文档

@@ -4,7 +4,7 @@
 
 需要 Node.js 22.12 或更高版本、npm、uv 和 Python 3.13。开发本机 C++ MCP 工具还需要 CMake、Visual Studio 2022 的 C++ 桌面开发工作负载和 Windows SDK。 [原生构建要求](../native/mcp-server/README.md)
 
-在仓库根目录安装依赖。`agent:sync` 按 `python/uv.lock` 创建 `python/.venv`。缺少对应解释器时，可先执行 `uv python install 3.13`。
+在仓库根目录安装依赖。`agent:sync` 按 `agent/uv.lock` 创建 `agent/.venv`。缺少对应解释器时，可先执行 `uv python install 3.13`。
 
 ```powershell
 npm ci
@@ -38,14 +38,14 @@ npm run dev
 3. 打开「知识库」启动 Python。看到「调用堆栈」中的 **附加 Python Agent (debugpy)** 后，回到窗口发送问题。`debugpy` 在开发时监听 `127.0.0.1:5678`，连接后继续 Python 初始化。
 4. 停在 TypeScript 的管道写入处时按 F5 继续，再切到 Python 调用堆栈。可以在 `Chat.model_validate(data)` 验证业务入口，在 `ask()`、`execute()` 查看模型和工具。 [完整断点顺序](20-agent-workflow.md#跟着断点走)
 
-只调试 Python 工作流时，选择 **Python Agent · 调试 LangGraph 工作流测试**。它启动 `pytest`，可用本地模拟响应观察节点跳转。想验证跨进程的 JSON 消息，可运行 `test_process.py`。 [工作流测试](../python/tests/test_workflow.py) · [跨进程测试](../python/tests/test_process.py)
+只调试 Python 工作流时，选择 **Python Agent · 调试 LangGraph 工作流测试**。它启动 `pytest`，可用本地模拟响应观察节点跳转。想验证跨进程的 JSON 消息，可运行 `test_process.py`。 [工作流测试](../agent/tests/test_workflow.py) · [跨进程测试](../agent/tests/test_process.py)
 
 ### 导入警告与断点排查
 
-VS Code 需要选择 Python 可执行文件，并能在 `python/` 下解析本地模块。Windows 选择 `python/.venv/Scripts/python.exe`，macOS 和 Linux 选择 `python/.venv/bin/python`。从仓库根目录验证依赖。
+VS Code 需要选择 Python 可执行文件，并能在 `agent/` 下解析本地模块。Windows 选择 `agent/.venv/Scripts/python.exe`，macOS 和 Linux 选择 `agent/.venv/bin/python`。从仓库根目录验证依赖。
 
 ```powershell
-uv run --project python --locked --no-sync python -c "import sys, langgraph, langchain_deepseek, sqlite_vec, fastapi; print(sys.executable)"
+uv run --project agent --locked --no-sync python -c "import sys, langgraph, langchain_deepseek, sqlite_vec, fastapi; print(sys.executable)"
 ```
 
 - 命令能运行但编辑器提示找不到包时，比较上面的解释器路径和「输出 → Python Language Server」中的 `pythonPath`。若不同，用 **Python: Select Interpreter** 重新选择。
@@ -67,4 +67,4 @@ uv run --project python --locked --no-sync python -c "import sys, langgraph, lan
 
 ## 维护依赖
 
-在仓库根目录用 `uv add --project python 包名` 添加运行时依赖，用 `uv add --project python --dev 包名` 添加开发依赖。共享服务和打包依赖分别放在 `service` 和 `packaging` 组。提交时同时更新清单与锁文件，并运行对应测试。 [Python 依赖清单](../python/pyproject.toml)
+在仓库根目录用 `uv add --project agent 包名` 添加运行时依赖，用 `uv add --project agent --dev 包名` 添加开发依赖。共享服务和打包依赖分别放在 `service` 和 `packaging` 组。提交时同时更新清单与锁文件，并运行对应测试。 [Python 依赖清单](../agent/pyproject.toml)

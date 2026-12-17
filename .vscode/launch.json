@@ -7,10 +7,10 @@
       "request": "launch",
       "module": "pytest",
       "args": ["tests/test_workflow.py", "-s", "-q"],
-      "cwd": "${workspaceFolder}/python",
-      "python": "${workspaceFolder}/python/.venv/bin/python",
+      "cwd": "${workspaceFolder}/agent",
+      "python": "${workspaceFolder}/agent/.venv/bin/python",
       "windows": {
-        "python": "${workspaceFolder}/python/.venv/Scripts/python.exe"
+        "python": "${workspaceFolder}/agent/.venv/Scripts/python.exe"
       },
       "justMyCode": true,
       "console": "integratedTerminal"

@@ -14,7 +14,6 @@ from packages.rag_core import (
 def test_markdown_chunking_preserves_headings_pages_tables_and_code_fences():
     markdown = """# 万用表手册
 
-<!-- page:2 -->
 ## 直流电压测量
 
 将功能转盘置于 V DC 档位。
@@ -38,7 +37,6 @@ print("ok")
     assert all(len(chunk.content) <= 520 for chunk in chunks)
     assert "代码块里的井号不是标题" in contents
     assert "DCV" in contents
-    assert any(chunk.page_start == 2 for chunk in chunks)
     assert any(chunk.title == "## 直流电压测量" for chunk in chunks)
     assert any(chunk.parent_title == "# 万用表手册" for chunk in chunks)
 

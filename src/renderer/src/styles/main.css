@@ -1,4 +1,4 @@
-/* 应用骨架、顶部工具栏、右侧会话栏和通用弹层。 */
+/* 应用骨架、顶部工具栏、左侧会话栏和通用弹层。 */
 @import './base.css';
 @import './chat.css';
 @import './knowledge.css';
@@ -8,7 +8,7 @@
   display: grid;
   width: 100%;
   height: 100dvh;
-  grid-template-columns: minmax(0, 1fr) 304px;
+  grid-template-columns: 304px minmax(0, 1fr);
   overflow: hidden;
   background: var(--bg);
 }
@@ -17,12 +17,17 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+#app.sidebar-hidden #workspace {
+  grid-column: 1;
+}
+
 #workspace {
   display: flex;
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-  grid-column: 1;
+  grid-column: 2;
+  grid-row: 1;
   overflow: hidden;
 }
 
@@ -136,9 +141,10 @@
   min-height: 0;
   height: 100dvh;
   flex-direction: column;
-  grid-column: 2;
+  grid-column: 1;
+  grid-row: 1;
   padding: 14px 12px 10px;
-  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
   background: var(--sidebar);
 }
 
@@ -557,11 +563,12 @@ dialog[open] {
     position: fixed;
     z-index: 40;
     top: 0;
-    right: 0;
+    left: 0;
+    right: auto;
     bottom: 0;
     width: min(320px, 88vw);
     height: auto;
-    border-left-color: var(--border-strong);
+    border-right-color: var(--border-strong);
     box-shadow: var(--shadow-lg);
   }
 
@@ -570,7 +577,7 @@ dialog[open] {
   }
 
   body:has(#sidebar:not([hidden])) #notice {
-    left: calc((100vw - min(320px, 88vw)) / 2);
+    left: calc((100vw + min(320px, 88vw)) / 2);
     max-width: calc(100vw - min(320px, 88vw) - 24px);
     border-radius: 14px;
   }

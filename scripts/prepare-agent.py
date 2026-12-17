@@ -5,7 +5,7 @@ from pathlib import Path
 import PyInstaller.__main__
 
 root = Path(__file__).resolve().parents[1]
-source = root / "python"
+source = root / "agent"
 staging = root / ".packaging"
 work = staging / "pyinstaller"
 work.mkdir(parents=True, exist_ok=True)

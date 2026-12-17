@@ -1,4 +1,4 @@
-/** 窄窗口把右栏改成抽屉。抽屉临时开关不改变宽窗口下用户保存的偏好。 */
+/** 窄窗口把左侧会话栏改成抽屉。抽屉临时开关不改变宽窗口下用户保存的偏好。 */
 export function initWorkspace(): { closeDrawer: () => void } {
   const workspace = document.querySelector<HTMLElement>('#workspace')!
   const app = document.querySelector<HTMLElement>('#app')!

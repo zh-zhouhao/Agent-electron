@@ -46,20 +46,6 @@ class KnowledgeBase:
             documents = await _in_worker(self._local.import_document, doc)
         return {"mode": self.mode, "documents": documents}
 
-    async def import_bytes(self, name: str, data: bytes, content_type: str) -> dict:
-        """接收 Electron 读取的 PDF 或 Markdown 原文件，企业模式走服务端导入流水线。"""
-        if self._remote:
-            documents = await self._remote.import_bytes(name, data, content_type)
-            return {"mode": self.mode, "documents": documents}
-        lowered = name.casefold()
-        if lowered.endswith((".pdf",)):
-            raise ValueError("PDF 文档需要连接企业知识服务后才能导入。")
-        try:
-            text = data.decode("utf-8-sig")
-        except UnicodeDecodeError:
-            raise ValueError("本地模式只支持 UTF-8 编码的 Markdown 文档。") from None
-        return await self.import_document(name, text)
-
     async def list_documents(self) -> dict:
         if self._remote:
             documents = await self._remote.list_documents()

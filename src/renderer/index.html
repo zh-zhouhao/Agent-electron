@@ -13,6 +13,43 @@
 
   <body>
     <div id="app">
+      <aside id="sidebar" aria-label="会话管理">
+        <header class="sidebar-heading">
+          <h2>会话列表</h2>
+          <button
+            id="hideSessions"
+            class="icon-button"
+            title="收起会话列表"
+            aria-label="收起会话列表"
+          >
+            <span data-icon="panel"></span>
+          </button>
+        </header>
+        <button id="chatNew" disabled>
+          <span data-icon="compose"></span>新建会话<kbd data-key="N"></kbd>
+        </button>
+        <label class="search-box">
+          <span data-icon="search"></span>
+          <input
+            id="sessionSearch"
+            type="search"
+            aria-label="搜索会话标题"
+            placeholder="搜索会话"
+          />
+          <kbd data-key="K"></kbd>
+        </label>
+        <div class="recent-heading">最近会话<span id="sessionCount"></span></div>
+        <nav id="chatSessions" aria-label="会话列表"></nav>
+        <p id="sessionsEmpty" hidden>没有匹配的会话</p>
+        <footer class="sidebar-footer">
+          <button id="shortcuts" aria-haspopup="dialog" title="查看快捷操作与键盘快捷键">
+            <span data-icon="keyboard"></span>快捷键
+          </button>
+          <button id="theme" class="icon-button" aria-label="切换到深色模式" title="切换到深色模式">
+            <span data-icon="moon"></span><span data-icon="sun"></span>
+          </button>
+        </footer>
+      </aside>
       <div class="workspace" id="workspace">
         <header class="toolbar">
           <div class="brand">
@@ -104,43 +141,6 @@
       </div>
 
       <div id="sidebarShade" hidden></div>
-      <aside id="sidebar" aria-label="会话管理">
-        <header class="sidebar-heading">
-          <h2>会话列表</h2>
-          <button
-            id="hideSessions"
-            class="icon-button"
-            title="收起会话列表"
-            aria-label="收起会话列表"
-          >
-            <span data-icon="panel"></span>
-          </button>
-        </header>
-        <button id="chatNew" disabled>
-          <span data-icon="compose"></span>新建会话<kbd data-key="N"></kbd>
-        </button>
-        <label class="search-box">
-          <span data-icon="search"></span>
-          <input
-            id="sessionSearch"
-            type="search"
-            aria-label="搜索会话标题"
-            placeholder="搜索会话"
-          />
-          <kbd data-key="K"></kbd>
-        </label>
-        <div class="recent-heading">最近会话<span id="sessionCount"></span></div>
-        <nav id="chatSessions" aria-label="会话列表"></nav>
-        <p id="sessionsEmpty" hidden>没有匹配的会话</p>
-        <footer class="sidebar-footer">
-          <button id="shortcuts" aria-haspopup="dialog" title="查看快捷操作与键盘快捷键">
-            <span data-icon="keyboard"></span>快捷键
-          </button>
-          <button id="theme" class="icon-button" aria-label="切换到深色模式" title="切换到深色模式">
-            <span data-icon="moon"></span><span data-icon="sun"></span>
-          </button>
-        </footer>
-      </aside>
     </div>
 
     <div id="sessionMenu" class="session-menu" popover>

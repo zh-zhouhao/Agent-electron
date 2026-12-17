@@ -56,12 +56,12 @@ execFileSync(
   [
     'run',
     '--project',
-    'python',
+    'agent',
     '--no-sync',
     'python',
     '-m',
     'pytest',
-    'python/tests/test_process.py',
+    'agent/tests/test_process.py',
     '-q'
   ],
   { cwd: projectRoot, stdio: 'inherit', env: { ...process.env, TEST_AGENT_RESOURCES: assets } }

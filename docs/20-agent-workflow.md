@@ -51,19 +51,19 @@ sequenceDiagram
 
 ### 跟着断点走
 
-| 想看的信息                  | 断点与变量                                                                                                                                             |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 页面发送了什么              | `window.api.chat(...)`，看 `text` 和 `sessionId`。 [chat-controller.ts](../src/renderer/src/features/chat/chat-controller.ts)                          |
-| Electron 写给 Python 的数据 | `child.stdin.write(frame, ...)`，看 `frame` 和 `requestId`。 [agent-process.ts](../src/main/infrastructure/agent/agent-process.ts)                     |
-| Python 是否收到、在哪分流   | `self.accept(line)` 看原始行，聊天分支的 `Chat.model_validate(data)` 查看解析后的数据。 [stdio_server.py](../python/desktop_agent/ipc/stdio_server.py) |
-| Agent 选择了哪个节点        | `graph.ainvoke` 看初始状态，`_after_model()` 看工具请求，`_after_tools()` 看是否进入反思。 [graph.py](../python/desktop_agent/workflow/graph.py)       |
-| 最终结果何时返回            | Python `send(key, "done", result)` 返回结果。Electron 的 `AgentProcess.dispatch()` 用 `requestId` 找回对应请求。                                       |
+| 想看的信息                  | 断点与变量                                                                                                                                            |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 页面发送了什么              | `window.api.chat(...)`，看 `text` 和 `sessionId`。 [chat-controller.ts](../src/renderer/src/features/chat/chat-controller.ts)                         |
+| Electron 写给 Python 的数据 | `child.stdin.write(frame, ...)`，看 `frame` 和 `requestId`。 [agent-process.ts](../src/main/infrastructure/agent/agent-process.ts)                    |
+| Python 是否收到、在哪分流   | `self.accept(line)` 看原始行，聊天分支的 `Chat.model_validate(data)` 查看解析后的数据。 [stdio_server.py](../agent/desktop_agent/ipc/stdio_server.py) |
+| Agent 选择了哪个节点        | `graph.ainvoke` 看初始状态，`_after_model()` 看工具请求，`_after_tools()` 看是否进入反思。 [graph.py](../agent/desktop_agent/workflow/graph.py)       |
+| 最终结果何时返回            | Python `send(key, "done", result)` 返回结果。Electron 的 `AgentProcess.dispatch()` 用 `requestId` 找回对应请求。                                      |
 
 Electron 停在写管道处时按 F5 继续，再看 Python 的断点。`create_task()` 把任务交给事件循环，可直接在 `_run()` 下断点继续。 [联合调试的启动方式](70-development-and-debugging.md#vs-code-联合调试)
 
 ## LangGraph 节点如何跳转
 
-`build_graph()` 在 Agent 初始化时编译。每次提问使用新的 `State` 和 `RunContext`。`State` 保存问题、历史、模型消息和轮数，各节点返回更新后的字段。`RunContext` 保存模型、知识库、本次工具会话和推送回调。 [state.py](../python/desktop_agent/workflow/state.py)
+`build_graph()` 在 Agent 初始化时编译。每次提问使用新的 `State` 和 `RunContext`。`State` 保存问题、历史、模型消息和轮数，各节点返回更新后的字段。`RunContext` 保存模型、知识库、本次工具会话和推送回调。 [state.py](../agent/desktop_agent/workflow/state.py)
 
 ```mermaid
 flowchart TD
@@ -82,7 +82,7 @@ flowchart TD
 ```
 
 - `metrics.rounds` 只统计 `ask`，最多六轮。`reflect` 和 `finalize` 各自调用模型。普通问答通常请求一次模型，典型房贷流程会经过两次 `ask`、一次 `reflect` 和一次 `finalize`。
-- `DeepSeekModel.complete()` 用 LangChain 的 `bind_tools()` 与 `astream()` 合并流式文字和工具参数。收到首个分片前，连接错误、HTTP 429 和 5xx 可退避重试两次。收到分片后发生中断会返回错误，避免重复输出或重放请求。 [deepseek_model.py](../python/desktop_agent/deepseek_model.py)
+- `DeepSeekModel.complete()` 用 LangChain 的 `bind_tools()` 与 `astream()` 合并流式文字和工具参数。收到首个分片前，连接错误、HTTP 429 和 5xx 可退避重试两次。收到分片后发生中断会返回错误，避免重复输出或重放请求。 [deepseek_model.py](../agent/desktop_agent/deepseek_model.py)
 - `steps` 记录界面可见的执行事件。一个节点可以写多条日志，比如激活 Skill 时分别记录激活和加载工具。 [工具激活过程](30-agent-tools-and-skills.md)
 
 ## Electron 与 Python 的 stdio 消息
@@ -104,7 +104,7 @@ flowchart TD
 | `knowledge.delete` | `id`                       | 删除后的知识库快照             |
 | `cancel`           | 沿用目标请求的 `requestId` | 已运行的目标任务结束并报告取消 |
 
-`sessionId` 由 Electron 用于定位会话和任务，`requestId` 由 `AgentProcess` 为每次跨进程请求生成。完整字段与限制见协议定义。 [protocol.py](../python/desktop_agent/ipc/protocol.py)
+`sessionId` 由 Electron 用于定位会话和任务，`requestId` 由 `AgentProcess` 为每次跨进程请求生成。完整字段与限制见协议定义。 [protocol.py](../agent/desktop_agent/ipc/protocol.py)
 
 ## 停止、超时和重启
 

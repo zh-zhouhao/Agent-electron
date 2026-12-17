@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Request(BaseModel):
@@ -25,15 +25,7 @@ class Chat(BaseModel):
 
 class Document(BaseModel):
     name: str
-    text: str | None = None
-    contentBase64: str | None = None
-    contentType: str | None = None
-
-    @model_validator(mode="after")
-    def validate_payload(self) -> "Document":
-        if (self.text is None) == (self.contentBase64 is None):
-            raise ValueError("文档必须且只能提供 text 或 contentBase64 之一")
-        return self
+    text: str
 
 
 class DeleteDocument(BaseModel):

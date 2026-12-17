@@ -5,11 +5,17 @@ import { resolve } from 'path'
 export interface AppConfig {
   mcpCppExe: string
   deepseekApiKey: string
+  knowledgeApiUrl: string
+  knowledgeApiToken: string
+  knowledgeWorkspaceId: string
 }
 
 const EMPTY_CONFIG: AppConfig = {
   mcpCppExe: '',
-  deepseekApiKey: ''
+  deepseekApiKey: '',
+  knowledgeApiUrl: '',
+  knowledgeApiToken: '',
+  knowledgeWorkspaceId: ''
 }
 
 const DEFAULT_CONFIG_FILE = 'app.config.default.json'
@@ -61,7 +67,13 @@ function readConfigFile(filePath: string | null): Partial<AppConfig> {
   const source = raw as Record<string, unknown>
   const config: Partial<AppConfig> = {}
 
-  for (const key of ['mcpCppExe', 'deepseekApiKey'] as const) {
+  for (const key of [
+    'mcpCppExe',
+    'deepseekApiKey',
+    'knowledgeApiUrl',
+    'knowledgeApiToken',
+    'knowledgeWorkspaceId'
+  ] as const) {
     const value = source[key]
     if (value === undefined) continue
     if (typeof value !== 'string') {

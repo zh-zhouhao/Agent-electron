@@ -57,6 +57,24 @@ uv sync --project server --group dev
 
 ## 4. Docker Compose 启动
 
+### 4.1 Docker Desktop 准备
+
+Windows 环境需要安装并启动 Docker Desktop，使用 WSL 2 引擎。确认 Docker 引擎和 Compose 可用：
+
+```powershell
+docker desktop status
+docker info
+docker compose version
+```
+
+`docker info` 必须显示 `Server` 信息；如果出现 `dockerDesktopLinuxEngine` 连接失败，先启动 Docker Desktop 并等待 Engine running。仓库的一键脚本会自动完成这一步：
+
+```powershell
+npm run platform:start
+```
+
+### 4.2 配置与启动
+
 进入 `server/compose`，复制配置并修改凭据：
 
 ```powershell
@@ -83,8 +101,34 @@ Compose 默认启用 `core` 与 `data` 两个 Profile：
 
 - `data`：PostgreSQL、Redis、etcd、MinIO、Milvus。
 - `core`：`inference-service`、`platform-api`、`platform-worker`。
+- `tools`：`attu`（Milvus 图形管理界面，生产环境可以移除）。
 
 只有 `platform-api` 暴露对应端口，默认 `8000`。数据库、Milvus、MinIO 和推理服务留在内部网络。
+
+### 4.3 Milvus 与 Attu 检查
+
+Milvus 使用 `milvusdb/milvus:v2.5.5` Standalone 镜像，依赖 `etcd` 保存元数据、`minio` 保存内部对象。它只向 Compose 内部网络提供 `19530`，由 `platform-api` 和 `platform-worker` 通过 `http://milvus:19530` 访问。
+
+检查容器：
+
+```powershell
+docker compose ps milvus etcd minio
+docker compose logs --tail=100 milvus
+```
+
+Attu 作为 `tools` Profile 中的 `attu` 服务交给 Compose 管理，与其他容器同属 `desktop-agent-platform` 项目，默认监听 `127.0.0.1:7000`，连接地址为 `milvus:19530`。启动或重建 Attu：
+
+```powershell
+docker compose --profile data --profile tools up -d attu
+```
+
+进入集合 `kb_chunks_v1` 后：
+
+1. `Schema` 查看 `dense_vector`、`sparse_vector` 及过滤字段。
+2. `数据` 查看切片实体，建议筛选 `is_active == true`。
+3. `向量搜索` 验证召回结果。
+
+Milvus 和 etcd 分别持久化在 `desktop-agent-platform_milvus_data` 与 `desktop-agent-platform_etcd_data` 命名卷中。执行 `docker compose down` 保留卷，执行 `docker compose down -v` 会删除 Milvus 向量和全部数据卷。
 
 ## 5. 客户端接入配置
 
@@ -98,6 +142,8 @@ npm run dev
 ```
 
 `KNOWLEDGE_WORKSPACE_ID` 留空时继续使用旧版 `/documents` 单工作区参考服务。设置后使用新版 `/v1` 企业知识库协议。
+
+上述三个变量也可以写入 `config/app.config.local.json` 的 `knowledgeApiUrl`、`knowledgeApiToken`、`knowledgeWorkspaceId` 字段。需要一键启动 Docker Desktop、服务端、Attu 和 Electron 时，在仓库根目录执行 `npm run dev:full`；只启动服务端环境执行 `npm run platform:start`。
 
 接入后的行为：
 

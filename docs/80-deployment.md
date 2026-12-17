@@ -42,6 +42,8 @@ npm run package:win
 | `KNOWLEDGE_WORKSPACE_ID`                   | 企业知识库工作空间标识。设置后启用新版 `/v1` 平台协议，留空时使用旧版单工作区参考服务        |
 | `MCP_REMOTE_URL`、`MCP_REMOTE_TOKEN`       | 远程工具的完整 POST 地址与可选 Bearer 凭据                                                   |
 
+以上配置也可以写入 `config/app.config.local.json` 的 `knowledgeApiUrl`、`knowledgeApiToken`、`knowledgeWorkspaceId` 字段，启动 Electron 时自动注入本地 Agent；同名环境变量优先级更高。执行 `npm run dev:full` 会自动启动 Docker Desktop、服务端、Attu 和 Electron。
+
 设置远端地址前，确认服务是可信的，并根据组织要求设置本地数据目录的访问权限。 [哪些数据会被发送](50-knowledge-and-services.md#数据保存与共享范围)
 
 ## 共享知识服务

@@ -24,6 +24,8 @@
     "agent:package": "uv run --project agent --locked --group packaging python scripts/prepare-agent.py",
     "server:sync": "uv sync --project server --group dev",
     "server:check": "uv run --project server ruff check server && uv run --project server ruff format --check server && uv run --project server pytest server/tests -q",
+    "platform:start": "node scripts/start-platform.mjs",
+    "dev:full": "node scripts/start-platform.mjs --with-app",
     "verify": "npm run check && npm run test:main && npm run agent:check && npm run server:check",
     "test:main": "esbuild tests/main/application.test.ts --bundle --platform=node --format=cjs --outfile=out/tests/application.test.cjs && node --test out/tests/application.test.cjs",
     "test:desktop": "npm run build && node scripts/test-desktop.cjs",

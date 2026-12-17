@@ -1,4 +1,7 @@
 {
   "mcpCppExe": "",
-  "deepseekApiKey": ""
+  "deepseekApiKey": "",
+  "knowledgeApiUrl": "",
+  "knowledgeApiToken": "",
+  "knowledgeWorkspaceId": ""
 }

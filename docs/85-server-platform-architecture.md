@@ -189,7 +189,7 @@ Renderer 不接触服务端访问令牌、模型密钥、远程地址和任意�
 
 ### 3.2 服务连接与凭据
 
-1. Electron Main 通过受控子进程环境向本地 Agent 传入 `KNOWLEDGE_API_URL`、`KNOWLEDGE_API_TOKEN` 和 `KNOWLEDGE_WORKSPACE_ID`。
+1. Electron Main 通过受控子进程环境向本地 Agent 传入 `KNOWLEDGE_API_URL`、`KNOWLEDGE_API_TOKEN` 和 `KNOWLEDGE_WORKSPACE_ID`，配置来源支持环境变量和 `config/app.config.local.json`，环境变量优先。
 2. 访问令牌不写入日志、普通聊天记录或前端页面。
 3. 本地 Agent 的 `RemoteDocuments` 使用该令牌调用 `/v1` 上传、文档、任务和检索接口。
 4. Electron 界面通过本地 Agent 的 `knowledge.import`、`knowledge.list`、`knowledge.delete` 命令管理文档。
@@ -546,8 +546,11 @@ profile core
 profile data
   postgres、redis、milvus、etcd、minio
 
+profile tools
+  Attu Milvus 图形管理界面
+
 profile dev
-  Milvus Attu、测试数据初始化、开发管理页面
+  测试数据初始化、开发管理页面
 ```
 
 `inference-service` 属于 `core` Profile，第一期必须启动。没有本地 GPU 时可以配置 CPU 推理，或者由 `inference-service` 适配远端 Embedding 与 Reranker 服务。`platform-api` 和 `platform-worker` 保持统一调用方式，不直接访问 Embedding 与 Reranker 供应商。

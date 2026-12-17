@@ -205,6 +205,18 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  attu:
+    image: zilliz/attu:v2.5.10
+    profiles: ['tools']
+    environment:
+      MILVUS_URL: http://milvus:19530
+    ports:
+      - '127.0.0.1:${ATTU_PORT:-7000}:3000'
+    depends_on:
+      milvus:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   redis_data:

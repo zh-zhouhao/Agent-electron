@@ -88,6 +88,11 @@ export function agentLaunchOptions(): LaunchOptions {
       PYTHONUTF8: '1',
       AGENT_DATA_DIR: dataDir,
       DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY?.trim() || appConfig.deepseekApiKey.trim(),
+      KNOWLEDGE_API_URL: process.env.KNOWLEDGE_API_URL?.trim() || appConfig.knowledgeApiUrl.trim(),
+      KNOWLEDGE_API_TOKEN:
+        process.env.KNOWLEDGE_API_TOKEN?.trim() || appConfig.knowledgeApiToken.trim(),
+      KNOWLEDGE_WORKSPACE_ID:
+        process.env.KNOWLEDGE_WORKSPACE_ID?.trim() || appConfig.knowledgeWorkspaceId.trim(),
       SKILLS_DIR: resolve(process.env.SKILLS_DIR || join(app.isPackaged ? root : cwd, 'skills')),
       MCP_CPP_EXE: absoluteOverride(process.env.MCP_CPP_EXE),
       MCP_CPP_CONFIG_EXE: absoluteOverride(appConfig.mcpCppExe),
